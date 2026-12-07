@@ -596,10 +596,11 @@ import { FechaHoraPipe, FechaPipe, ImagenUrlPipe, MonedaPipe } from '../../share
                 [disabled]="procesando()"
                 (click)="simularPago()"
               >
-                {{ procesando() ? 'Confirmando pago…' : 'Simular pago del banco' }}
+                {{ procesando() ? 'Confirmando pago…' : 'Confirmar pago recibido' }}
               </button>
               <p class="small muted" style="text-align: center; margin-top: 0.5rem">
-                Botón de simulación: representa la confirmación del banco.
+                Al confirmar, el pago inicial del 25 % queda registrado y la solicitud
+                pasa a confirmada.
               </p>
             }
           } @else if (pagoActual.estado_qr === 'PAGADO') {
