@@ -944,10 +944,13 @@ export class DetalleSolicitud implements OnInit {
     this.calificando.set(true);
     this.errorReputacion.set('');
     try {
+      const comentario = this.comentarioTexto().trim();
       await this.reputacionService.calificar(detalle.id, {
         estrellas,
-        comentario: '',
+        // El DTO exige mínimo 3 caracteres: se omite si el campo está vacío.
+        ...(comentario.length >= 3 ? { comentario } : {}),
       });
+      this.comentarioTexto.set('');
       this.toast.exito('Calificación registrada correctamente.');
       await this.cargarMisCalificaciones();
     } catch (error) {

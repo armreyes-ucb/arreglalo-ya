@@ -120,6 +120,12 @@ export class ReputacionService {
     return firstValueFrom(this.http.get<ReclamoPublico[]>(`${API_URL}/reclamos/bandeja`));
   }
 
+  miResumenReputacion(): Promise<ResumenReputacion> {
+    return firstValueFrom(
+      this.http.get<ResumenReputacion>(`${API_URL}/calificaciones/mi-resumen`),
+    );
+  }
+
   reputacionTrabajador(trabajadorId: string): Promise<ResumenReputacion> {
     return firstValueFrom(
       this.http.get<ResumenReputacion>(`${API_URL}/calificaciones/trabajador/${trabajadorId}`),
