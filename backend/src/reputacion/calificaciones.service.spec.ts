@@ -413,6 +413,22 @@ describe('CalificacionesService', () => {
     });
   });
 
+  it('construye el resumen propio buscando el perfil por usuario autenticado', async () => {
+    const repositorioPerfiles = { findOne: vi.fn(async () => crearPerfil()) };
+    const servicio = crearServicio(
+      crearManager(() => null).manager,
+      { find: vi.fn(async () => []) },
+      repositorioPerfiles,
+    );
+
+    const resumen = await servicio.miResumen(TRABAJADOR_USUARIO_ID);
+
+    expect(repositorioPerfiles.findOne).toHaveBeenCalledWith({
+      where: { usuarioId: TRABAJADOR_USUARIO_ID },
+    });
+    expect(resumen.trabajador_id).toBe(PERFIL_ID);
+  });
+
   it('rechaza el resumen de un trabajador inexistente', async () => {
     const servicio = crearServicio(crearManager(() => null).manager, {
       find: vi.fn(async () => []),
@@ -422,6 +438,9 @@ describe('CalificacionesService', () => {
 
     await expect(
       servicio.listarPorTrabajador(PERFIL_ID),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      servicio.miResumen(TRABAJADOR_USUARIO_ID),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 

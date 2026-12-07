@@ -239,6 +239,23 @@ export class CalificacionesService {
       throw new NotFoundException('Trabajador no encontrado');
     }
 
+    return this.construirResumen(perfil);
+  }
+
+  async miResumen(usuarioId: string): Promise<ResumenReputacion> {
+    const perfil = await this.perfilRepository.findOne({
+      where: { usuarioId },
+    });
+    if (!perfil) {
+      throw new NotFoundException('Perfil de trabajador no encontrado');
+    }
+
+    return this.construirResumen(perfil);
+  }
+
+  private async construirResumen(
+    perfil: PerfilTrabajador,
+  ): Promise<ResumenReputacion> {
     const calificaciones =
       await this.dataSource.getRepository(Calificacion).find({
         where: { destinatarioId: perfil.usuarioId },

@@ -39,6 +39,14 @@ export class CalificacionesController {
     );
   }
 
+  @Get('mi-resumen')
+  @Roles(Rol.TRABAJADOR)
+  miResumen(
+    @CurrentUser() usuario: AuthenticatedUser,
+  ): Promise<ResumenReputacion> {
+    return this.calificacionesService.miResumen(usuario.id);
+  }
+
   @Get('trabajador/:trabajadorId')
   @Roles(
     Rol.CLIENTE,

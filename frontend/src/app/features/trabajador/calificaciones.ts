@@ -231,7 +231,7 @@ export class CalificacionesTrabajador implements OnInit {
       const [recibidas, escritas, resumen] = await Promise.all([
         this.reputacionService.calificacionesRecibidas(),
         this.reputacionService.misCalificaciones(),
-        this.reputacionService.reputacionTrabajador('').catch(() => null),
+        this.reputacionService.miResumenReputacion(),
       ]);
       this.calificaciones.set(recibidas);
       this.escritas.set(escritas);
