@@ -4,11 +4,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   claseTonoPago,
   claseTonoSolicitud,
+  claseTonoTransferencia,
   etiquetaEspecialidad,
   etiquetaEstadoDevolucion,
   etiquetaEstadoQr,
   etiquetaEstadoReclamo,
   etiquetaEstadoSolicitud,
+  etiquetaEstadoTransferencia,
   etiquetaTipoPrecio,
 } from '../../core/catalogos';
 import { mensajeDeError } from '../../core/errores';
@@ -191,15 +193,81 @@ const ESTADOS_CANCELABLES: EstadoSolicitud[] = [
                     </div>
                   </div>
 
-                  @if (pagoActual.transferido_al_trabajador) {
-                    <div class="alerta alerta--exito mt-2">
-                      <span>
-                        Transferencia simulada realizada al técnico.
-                        @if (pagoActual.comprobante_transferencia) {
-                          Comprobante:
-                          {{ pagoActual.comprobante_transferencia }}.
+                  @if (pagoActual.transferencia; as transferencia) {
+                    <div class="tarjeta tarjeta--plana mt-2" style="padding: 0.85rem">
+                      <div class="fila fila--separada fila--arriba">
+                        <strong>Transferencia al técnico</strong>
+                        <span
+                          class="insignia"
+                          [class]="
+                            'insignia ' + claseTonoTransferencia(transferencia.estado)
+                          "
+                        >
+                          {{ etiquetaEstadoTransferencia(transferencia.estado) }}
+                        </span>
+                      </div>
+
+                      <div class="pila mt-2">
+                        <div class="fila fila--separada">
+                          <span class="muted">Monto bruto</span>
+                          <strong>{{ transferencia.monto_bruto | moneda }}</strong>
+                        </div>
+                        <div class="fila fila--separada">
+                          <span class="muted">
+                            Comisión de la plataforma ({{ transferencia.comision_pct }}%)
+                          </span>
+                          <strong>- {{ transferencia.comision | moneda }}</strong>
+                        </div>
+                        <div class="fila fila--separada">
+                          <span class="muted">Monto neto al técnico</span>
+                          <strong>{{ transferencia.monto_neto | moneda }}</strong>
+                        </div>
+                        @if (transferencia.referencia) {
+                          <div class="fila fila--separada">
+                            <span class="muted">Referencia</span>
+                            <strong>{{ transferencia.referencia }}</strong>
+                          </div>
                         }
-                      </span>
+                        @if (transferencia.ejecutado_por) {
+                          <div class="fila fila--separada">
+                            <span class="muted">Ejecutada por</span>
+                            <strong>{{ transferencia.ejecutado_por }}</strong>
+                          </div>
+                        }
+                        @if (transferencia.ejecutado_en) {
+                          <div class="fila fila--separada">
+                            <span class="muted">Fecha de ejecución</span>
+                            <strong>{{ transferencia.ejecutado_en | fechaHora }}</strong>
+                          </div>
+                        }
+                      </div>
+
+                      @if (transferencia.estado === 'COMPLETADA') {
+                        <div class="alerta alerta--exito mt-2">
+                          <span>
+                            Transferencia completada: el técnico recibió
+                            {{ transferencia.monto_neto | moneda }}.
+                          </span>
+                        </div>
+                      } @else if (transferencia.estado === 'FALLIDA') {
+                        <div class="alerta alerta--error mt-2">
+                          <span>
+                            La transferencia falló
+                            @if (transferencia.motivo_fallo) {
+                              : {{ transferencia.motivo_fallo }}
+                            }
+                            . Un supervisor debe revisarla.
+                          </span>
+                        </div>
+                      } @else {
+                        <div class="alerta alerta--info mt-2">
+                          <span>
+                            La transferencia está en estado
+                            {{ etiquetaEstadoTransferencia(transferencia.estado) }}.
+                            Se actualizará automáticamente.
+                          </span>
+                        </div>
+                      }
                     </div>
                   }
                 </div>
@@ -704,6 +772,8 @@ export class Seguimiento implements OnInit {
 
   protected readonly etiquetaEstado = etiquetaEstadoSolicitud;
   protected readonly etiquetaEstadoQr = etiquetaEstadoQr;
+  protected readonly etiquetaEstadoTransferencia = etiquetaEstadoTransferencia;
+  protected readonly claseTonoTransferencia = claseTonoTransferencia;
   protected readonly etiquetaEstadoDevolucion = etiquetaEstadoDevolucion;
   protected readonly etiquetaEstadoReclamo = etiquetaEstadoReclamo;
   protected readonly etiquetaEspecialidad = etiquetaEspecialidad;

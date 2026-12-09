@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -12,6 +13,9 @@ import { EstadoOferta } from '../common/enums/estado-oferta.enum.js';
 import { EstadoQr } from '../common/enums/estado-qr.enum.js';
 import { EstadoReclamo } from '../common/enums/estado-reclamo.enum.js';
 import { EstadoSolicitud } from '../common/enums/estado-solicitud.enum.js';
+import { EstadoTransferencia } from '../common/enums/estado-transferencia.enum.js';
+import { Rol } from '../common/enums/rol.enum.js';
+import type { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface.js';
 import { toPagoPublico } from '../common/mappers/pago-publico.mapper.js';
 import { BusinessRulesService } from '../common/services/business-rules.service.js';
 import { hoyISO } from '../common/utils/fechas.js';
@@ -24,13 +28,23 @@ import { Pago } from '../entities/pago.entity.js';
 import { PerfilTrabajador } from '../entities/perfil-trabajador.entity.js';
 import { Reclamo } from '../entities/reclamo.entity.js';
 import { Solicitud } from '../entities/solicitud.entity.js';
+import type { ActualizarTransferenciaDto } from './dto/actualizar-transferencia.dto.js';
 import type { ConfirmarPago75Dto } from './dto/confirmar-pago-75.dto.js';
 import type { PagoPublico } from './interfaces/pago-publico.interface.js';
 import type {
   ReportePublico,
   ResolucionPagoFinal,
 } from './interfaces/resolucion-pago-final.interface.js';
-import type { TransferenciaSimulada } from './interfaces/transferencia-simulada.interface.js';
+import type {
+  EventoTransferencia,
+  TransferenciaPublica,
+} from './interfaces/transferencia.interface.js';
+import {
+  crearTransferenciaPendiente as crearRegistroTransferencia,
+  guardarTransferencia,
+  leerTransferencia,
+  nuevoEvento,
+} from './utils/transferencia.js';
 
 const MS_POR_HORA = 3_600_000;
 const ESTADOS_RECLAMO_ABIERTO = [
@@ -38,6 +52,23 @@ const ESTADOS_RECLAMO_ABIERTO = [
   EstadoReclamo.RESPONDIDO,
   EstadoReclamo.EN_REVISION_SUPERVISOR,
 ];
+
+/**
+ * Transiciones permitidas de la máquina de estados. COMPLETADA y FALLIDA
+ * son terminales para garantizar que exista una sola transferencia por pago.
+ */
+const TRANSICIONES_TRANSFERENCIA: Record<
+  EstadoTransferencia,
+  EstadoTransferencia[]
+> = {
+  [EstadoTransferencia.PENDIENTE]: [EstadoTransferencia.EN_PROCESO],
+  [EstadoTransferencia.EN_PROCESO]: [
+    EstadoTransferencia.COMPLETADA,
+    EstadoTransferencia.FALLIDA,
+  ],
+  [EstadoTransferencia.COMPLETADA]: [],
+  [EstadoTransferencia.FALLIDA]: [],
+};
 
 @Injectable()
 export class PagosService {
@@ -541,7 +572,7 @@ export class PagosService {
             manager,
             solicitud,
             pago,
-            solicitud.clienteId,
+            'SISTEMA',
           );
           return true;
         },
@@ -599,20 +630,285 @@ export class PagosService {
     return devolucion;
   }
 
-  async registrarTransferenciaSimulada(
+  /**
+   * Crea el registro PENDIENTE si el pago todavía no tiene transferencia.
+   * Es idempotente: si ya existe, devuelve el registro existente.
+   */
+  async crearTransferenciaPendiente(
     manager: EntityManager,
     pago: Pago,
-  ): Promise<TransferenciaSimulada> {
-    const comprobante = this.generarComprobante(pago);
-    pago.transferidoAlTrabajador = true;
-    pago.comprobanteTransferencia = comprobante;
+    usuarioId = 'SISTEMA',
+  ): Promise<TransferenciaPublica> {
+    const existente = leerTransferencia(pago);
+    if (existente) {
+      return existente;
+    }
+
+    const configuracion = this.configuracion.get();
+    const registro = crearRegistroTransferencia(
+      pago,
+      {
+        comisionPct: configuracion.comision_pct,
+        pagoInicialPct: configuracion.pago_inicial_pct,
+      },
+      usuarioId,
+    );
+    guardarTransferencia(pago, registro);
     await manager.save(Pago, pago);
+    return registro;
+  }
+
+  /**
+   * Ejecuta el ciclo completo de la transferencia del 25% al trabajador.
+   *
+   * La operación bancaria externa no está integrada, pero el registro pasa
+   * por PENDIENTE -> EN_PROCESO -> COMPLETADA y guarda el desglose, la
+   * referencia y la trazabilidad de quién la ejecutó. Si el pago ya tiene
+   * una transferencia terminal (COMPLETADA o FALLIDA) no se duplica.
+   */
+  async registrarTransferencia(
+    manager: EntityManager,
+    pago: Pago,
+    usuarioId = 'SISTEMA',
+  ): Promise<TransferenciaPublica> {
+    const existente = leerTransferencia(pago);
+    if (
+      existente &&
+      (existente.estado === EstadoTransferencia.COMPLETADA ||
+        existente.estado === EstadoTransferencia.FALLIDA)
+    ) {
+      return existente;
+    }
+
+    let registro =
+      existente ??
+      (await this.crearTransferenciaPendiente(
+        manager,
+        pago,
+        usuarioId,
+      ));
+
+    if (registro.estado === EstadoTransferencia.PENDIENTE) {
+      registro = this.transicionarTransferencia(
+        registro,
+        EstadoTransferencia.EN_PROCESO,
+        usuarioId,
+        'Transferencia en proceso',
+      );
+    }
+
+    if (registro.estado === EstadoTransferencia.EN_PROCESO) {
+      registro = this.transicionarTransferencia(
+        registro,
+        EstadoTransferencia.COMPLETADA,
+        usuarioId,
+        'Transferencia completada',
+      );
+    }
+
+    guardarTransferencia(pago, registro);
+    await manager.save(Pago, pago);
+    return registro;
+  }
+
+  /** Devuelve la transferencia del pago si el usuario puede consultarla. */
+  async obtenerTransferencia(
+    usuario: AuthenticatedUser,
+    pagoId: string,
+  ): Promise<TransferenciaPublica | null> {
+    const pago = await this.dataSource
+      .getRepository(Pago)
+      .findOne({ where: { id: pagoId } });
+    if (!pago) {
+      throw new NotFoundException('Pago no encontrado');
+    }
+
+    await this.validarAccesoTransferencia(usuario, pago);
+    return leerTransferencia(pago);
+  }
+
+  /**
+   * Inicia manualmente una transferencia PENDIENTE para un pago confirmado.
+   * Pensado para supervisión: el flujo normal la ejecuta al finalizar.
+   */
+  async iniciarTransferencia(
+    usuario: AuthenticatedUser,
+    pagoId: string,
+  ): Promise<TransferenciaPublica> {
+    return this.dataSource.transaction(async (manager) => {
+      const pago = await manager.findOne(Pago, {
+        where: { id: pagoId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!pago) {
+        throw new NotFoundException('Pago no encontrado');
+      }
+      if (pago.estadoQr !== EstadoQr.PAGADO) {
+        throw new BadRequestException(
+          'El pago inicial del 25% no está confirmado',
+        );
+      }
+
+      return this.crearTransferenciaPendiente(
+        manager,
+        pago,
+        usuario.id,
+      );
+    });
+  }
+
+  /**
+   * Avanza la transferencia a EN_PROCESO, COMPLETADA o FALLIDA respetando
+   * la máquina de estados. Una transición inválida devuelve 400.
+   */
+  async actualizarTransferencia(
+    usuario: AuthenticatedUser,
+    pagoId: string,
+    dto: ActualizarTransferenciaDto,
+  ): Promise<TransferenciaPublica> {
+    return this.dataSource.transaction(async (manager) => {
+      const pago = await manager.findOne(Pago, {
+        where: { id: pagoId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!pago) {
+        throw new NotFoundException('Pago no encontrado');
+      }
+
+      const transferencia = leerTransferencia(pago);
+      if (!transferencia) {
+        throw new BadRequestException(
+          'No existe una transferencia para este pago',
+        );
+      }
+
+      // Repetir el mismo estado es idempotente (no duplica la operación).
+      if (transferencia.estado === dto.estado) {
+        return transferencia;
+      }
+
+      if (
+        dto.estado === EstadoTransferencia.FALLIDA &&
+        !dto.motivo?.trim()
+      ) {
+        throw new BadRequestException(
+          'El motivo es obligatorio para marcar la transferencia como fallida',
+        );
+      }
+
+      const actualizada = this.transicionarTransferencia(
+        transferencia,
+        dto.estado,
+        usuario.id,
+        this.resultadoTransferencia(dto),
+        {
+          motivoFallo: dto.motivo,
+          referencia: dto.referencia,
+        },
+      );
+      guardarTransferencia(pago, actualizada);
+      await manager.save(Pago, pago);
+      return actualizada;
+    });
+  }
+
+  private transicionarTransferencia(
+    actual: TransferenciaPublica,
+    nuevo: EstadoTransferencia,
+    usuarioId: string,
+    resultado: string,
+    opciones: { motivoFallo?: string; referencia?: string } = {},
+  ): TransferenciaPublica {
+    const permitidas = TRANSICIONES_TRANSFERENCIA[actual.estado];
+    if (!permitidas.includes(nuevo)) {
+      throw new BadRequestException(
+        `Transición de transferencia inválida: ${actual.estado} -> ${nuevo}`,
+      );
+    }
+
+    const ahora = new Date();
+    const evento: EventoTransferencia = nuevoEvento(
+      nuevo,
+      usuarioId,
+      resultado,
+      ahora,
+    );
+
     return {
-      monto: pago.parteTrabajador20,
-      comision_plataforma: pago.comision5,
-      comprobante,
-      simulada: true,
+      ...actual,
+      estado: nuevo,
+      referencia: opciones.referencia ?? actual.referencia,
+      ejecutado_por: usuarioId,
+      ejecutado_en: ahora.toISOString(),
+      resultado,
+      motivo_fallo:
+        nuevo === EstadoTransferencia.FALLIDA
+          ? (opciones.motivoFallo ?? resultado)
+          : actual.motivo_fallo,
+      actualizada_en: ahora.toISOString(),
+      eventos: [...actual.eventos, evento],
     };
+  }
+
+  private resultadoTransferencia(
+    dto: ActualizarTransferenciaDto,
+  ): string {
+    switch (dto.estado) {
+      case EstadoTransferencia.EN_PROCESO:
+        return 'Transferencia en proceso';
+      case EstadoTransferencia.COMPLETADA:
+        return dto.referencia
+          ? `Transferencia completada con referencia ${dto.referencia}`
+          : 'Transferencia completada';
+      case EstadoTransferencia.FALLIDA:
+        return dto.motivo?.trim() ?? 'Transferencia fallida';
+      default:
+        return 'Transferencia pendiente';
+    }
+  }
+
+  private async validarAccesoTransferencia(
+    usuario: AuthenticatedUser,
+    pago: Pago,
+  ): Promise<void> {
+    const esSupervision =
+      usuario.rolActivo === Rol.SUPERVISOR ||
+      usuario.rolActivo === Rol.SUPERADMIN ||
+      (usuario.roles?.includes(Rol.SUPERADMIN) ?? false);
+    if (esSupervision) {
+      return;
+    }
+
+    const solicitud = await this.dataSource
+      .getRepository(Solicitud)
+      .findOne({ where: { id: pago.solicitudId } });
+    if (!solicitud) {
+      throw new NotFoundException('Pago no encontrado');
+    }
+
+    if (usuario.rolActivo === Rol.CLIENTE) {
+      if (solicitud.clienteId !== usuario.id) {
+        throw new NotFoundException('Pago no encontrado');
+      }
+      return;
+    }
+
+    if (usuario.rolActivo === Rol.TRABAJADOR) {
+      const perfil = await this.dataSource
+        .getRepository(PerfilTrabajador)
+        .findOne({ where: { usuarioId: usuario.id } });
+      if (
+        !perfil ||
+        solicitud.trabajadorConfirmadoId !== perfil.id
+      ) {
+        throw new NotFoundException('Pago no encontrado');
+      }
+      return;
+    }
+
+    throw new ForbiddenException(
+      'No tienes permisos para consultar esta transferencia',
+    );
   }
 
   private async finalizarSolicitud(
@@ -620,10 +916,11 @@ export class PagosService {
     solicitud: Solicitud,
     pago: Pago,
     usuarioId: string,
-  ): Promise<TransferenciaSimulada> {
-    const transferencia = await this.registrarTransferenciaSimulada(
+  ): Promise<TransferenciaPublica> {
+    const transferencia = await this.registrarTransferencia(
       manager,
       pago,
+      usuarioId,
     );
 
     solicitud.estado = EstadoSolicitud.FINALIZADA;
@@ -733,34 +1030,16 @@ export class PagosService {
     return historial?.fechaHora ?? null;
   }
 
-  private generarComprobante(pago: Pago): string {
-    const identificador = pago.id.replace(/-/g, '').slice(0, 12);
-    return `SIM-${identificador.toUpperCase()}-${Date.now()
-      .toString(36)
-      .toUpperCase()}`;
-  }
-
   private transferenciaRegistrada(
     pago: Pago,
-  ): TransferenciaSimulada | null {
-    if (
-      !pago.transferidoAlTrabajador ||
-      pago.comprobanteTransferencia === null
-    ) {
-      return null;
-    }
-    return {
-      monto: pago.parteTrabajador20,
-      comision_plataforma: pago.comision5,
-      comprobante: pago.comprobanteTransferencia,
-      simulada: true,
-    };
+  ): TransferenciaPublica | null {
+    return leerTransferencia(pago);
   }
 
   private construirResolucion(
     pago: Pago,
     solicitud: Solicitud,
-    transferencia: TransferenciaSimulada | null = null,
+    transferencia: TransferenciaPublica | null = null,
     reporte: ReportePublico | null = null,
   ): ResolucionPagoFinal {
     return {

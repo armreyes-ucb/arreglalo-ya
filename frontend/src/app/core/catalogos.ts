@@ -8,6 +8,7 @@ import type {
   EstadoRevision,
   EstadoSolicitud,
   EstadoTrabajador,
+  EstadoTransferencia,
   Rol,
   TipoDocumento,
   TipoPrecio,
@@ -138,6 +139,13 @@ export const ETIQUETAS_ESTADO_DEVOLUCION: Record<EstadoDevolucion, string> = {
   COMPLETADA: 'Completada',
 };
 
+export const ETIQUETAS_ESTADO_TRANSFERENCIA: Record<EstadoTransferencia, string> = {
+  PENDIENTE: 'Pendiente',
+  EN_PROCESO: 'En proceso',
+  COMPLETADA: 'Completada',
+  FALLIDA: 'Fallida',
+};
+
 export const TIPOS_DOCUMENTO_REQUERIDOS: TipoDocumento[] = [
   'CARNET_ANVERSO',
   'CARNET_REVERSO',
@@ -191,6 +199,24 @@ export function etiquetaEstadoReclamo(estado: EstadoReclamo | string): string {
 
 export function etiquetaEstadoDevolucion(estado: EstadoDevolucion | string): string {
   return ETIQUETAS_ESTADO_DEVOLUCION[estado as EstadoDevolucion] ?? estado;
+}
+
+export function etiquetaEstadoTransferencia(estado: EstadoTransferencia | string): string {
+  return ETIQUETAS_ESTADO_TRANSFERENCIA[estado as EstadoTransferencia] ?? estado;
+}
+
+export function claseTonoTransferencia(estado: EstadoTransferencia | string): string {
+  switch (estado) {
+    case 'COMPLETADA':
+      return 'insignia--verde';
+    case 'PENDIENTE':
+    case 'EN_PROCESO':
+      return 'insignia--ambar';
+    case 'FALLIDA':
+      return 'insignia--rojo';
+    default:
+      return 'insignia--neutro';
+  }
 }
 
 export function claseTonoPago(estado: EstadoQr | string): string {

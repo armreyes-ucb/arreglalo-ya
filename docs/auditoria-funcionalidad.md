@@ -118,7 +118,7 @@ Interfaz en `frontend/src/app/features/admin/configuracion.ts`, sección «Histo
 | ID | Severidad | Hallazgo | Ubicación | Acción |
 |---|---|---|---|---|
 | H-01 | P2 | **Corregido en este PR**: el botón decía «Simular pago del banco» con la leyenda «Botón de simulación» | `frontend/src/app/features/cliente/detalle-solicitud.ts:597-603` | Ahora dice «Confirmar pago recibido» y explica que registra el pago inicial del 25 %; la lógica interna no cambió |
-| H-02 | P2 | «Transferencia simulada realizada al técnico» y modelo `TransferenciaSimulada` con `simulada: true` | `frontend/src/app/features/seguimiento/seguimiento.ts:197`, `core/models.ts:341-351,386` | Se sustituye por la máquina de estados del PR de transferencia (Sebastián) |
+| H-02 | P2 | **Corregido en este PR**: «Transferencia simulada realizada al técnico» y modelo `TransferenciaSimulada` con `simulada: true` | `frontend/src/app/features/seguimiento/seguimiento.ts`, `core/models.ts` | Máquina de estados real (`PENDIENTE → EN_PROCESO → COMPLETADA/FALLIDA`), desglose bruto/comisión/neto, referencia y trazabilidad. La UI ya no habla de simulación |
 | H-03 | P3 | Cuatro `catch` silencian errores de API sin feedback | `seguimiento.ts:832,833`; `trabajador/panel.ts:228`; `trabajador/trabajos.ts:348` | Añadir mensaje de error o estado de reintento |
 | H-04 | P3 | No existe endpoint `/health` para el health check del backend | `backend/src/main.ts` | Añadir en el PR de deploy (Luis) |
 | H-05 | P3 | Sanciones y clientes conflictivos piden escribir un UUID a mano | `supervisor/sanciones.ts`, `supervisor/conflictivos.ts` | Sustituir por buscador de trabajador/cliente |

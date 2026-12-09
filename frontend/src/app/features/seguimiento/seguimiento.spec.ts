@@ -2,7 +2,14 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Pago, Precio, ReportePublico, SolicitudDetalle, Zona } from '../../core/models';
+import type {
+  Pago,
+  Precio,
+  ReportePublico,
+  SolicitudDetalle,
+  Transferencia,
+  Zona,
+} from '../../core/models';
 import { AuthService } from '../../core/auth.service';
 import { PagosService } from '../../core/pagos.service';
 import { SolicitudesService } from '../../core/solicitudes.service';
@@ -66,6 +73,7 @@ const PAGO: Pago = {
   fecha_confirmacion_trabajador: null,
   transferido_al_trabajador: false,
   comprobante_transferencia: null,
+  transferencia: null,
 };
 
 const PRECIO_FINAL: Precio = {
@@ -241,6 +249,42 @@ describe('Seguimiento', () => {
       estado: 'ABIERTO',
     });
     expect(componente.puedeYaPague()).toBe(true);
+    fixture.destroy();
+  });
+
+  it('muestra el estado y el desglose de la transferencia al técnico', async () => {
+    const transferencia: Transferencia = {
+      id: 'trf-1',
+      pago_id: 'pago-1',
+      estado: 'COMPLETADA',
+      monto_bruto: 100,
+      comision_pct: 5,
+      comision: 20,
+      monto_neto: 80,
+      referencia: 'TRF-PRUEBA',
+      ejecutado_por: 'usuario-1',
+      ejecutado_en: '2026-11-10T12:00:00.000Z',
+      resultado: 'Transferencia completada',
+      motivo_fallo: null,
+      creada_en: '2026-11-10T11:00:00.000Z',
+      actualizada_en: '2026-11-10T12:00:00.000Z',
+      eventos: [],
+    };
+    const { fixture } = await crearComponente({
+      rol: 'TRABAJADOR',
+      pago: {
+        ...PAGO,
+        transferido_al_trabajador: true,
+        transferencia,
+      },
+    });
+
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Transferencia al técnico');
+    expect(texto).toContain('Completada');
+    expect(texto).toContain('TRF-PRUEBA');
+    expect(texto).toContain('Monto neto al técnico');
+    expect(texto).not.toContain('simulada');
     fixture.destroy();
   });
 

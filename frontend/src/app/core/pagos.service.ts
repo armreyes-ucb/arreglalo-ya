@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from './api';
-import type { Pago, ResolucionPagoFinal } from './models';
+import type { Pago, ResolucionPagoFinal, Transferencia } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class PagosService {
@@ -28,6 +28,12 @@ export class PagosService {
         confirmado,
         motivo,
       }),
+    );
+  }
+
+  transferencia(pagoId: string): Promise<Transferencia | null> {
+    return firstValueFrom(
+      this.http.get<Transferencia | null>(`${API_URL}/pagos/${pagoId}/transferencia`),
     );
   }
 }

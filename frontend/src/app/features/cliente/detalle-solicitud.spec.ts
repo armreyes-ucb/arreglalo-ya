@@ -57,6 +57,7 @@ const PAGO: Pago = {
   fecha_confirmacion_trabajador: null,
   transferido_al_trabajador: false,
   comprobante_transferencia: null,
+  transferencia: null,
 };
 
 function crearOferta(

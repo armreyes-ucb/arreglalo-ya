@@ -31,6 +31,8 @@ export type EstadoReclamo =
 
 export type EstadoDevolucion = 'PENDIENTE' | 'EN_PROCESO' | 'COMPLETADA';
 
+export type EstadoTransferencia = 'PENDIENTE' | 'EN_PROCESO' | 'COMPLETADA' | 'FALLIDA';
+
 export type EstadoRevision = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'REQUIERE_DATOS';
 
 export type TipoDocumento =
@@ -315,6 +317,7 @@ export interface Pago {
   fecha_confirmacion_trabajador: string | null;
   transferido_al_trabajador: boolean;
   comprobante_transferencia: string | null;
+  transferencia: Transferencia | null;
 }
 
 export interface ReportePublico {
@@ -338,17 +341,35 @@ export interface Precio {
   fecha: string;
 }
 
-export interface TransferenciaSimulada {
-  monto: number;
-  comision_plataforma: number;
-  comprobante: string;
-  simulada: true;
+export interface EventoTransferencia {
+  estado: EstadoTransferencia;
+  fecha: string;
+  usuario_id: string;
+  resultado: string;
+}
+
+export interface Transferencia {
+  id: string;
+  pago_id: string;
+  estado: EstadoTransferencia;
+  monto_bruto: number;
+  comision_pct: number;
+  comision: number;
+  monto_neto: number;
+  referencia: string | null;
+  ejecutado_por: string | null;
+  ejecutado_en: string | null;
+  resultado: string | null;
+  motivo_fallo: string | null;
+  creada_en: string;
+  actualizada_en: string;
+  eventos: EventoTransferencia[];
 }
 
 export interface ResolucionPagoFinal {
   pago: Pago;
   estado_solicitud: EstadoSolicitud;
-  transferencia: TransferenciaSimulada | null;
+  transferencia: Transferencia | null;
   reporte: ReportePublico | null;
 }
 
@@ -383,7 +404,7 @@ export interface ResolucionCancelacion {
   pago: Pago | null;
   devolucion: DevolucionPublica | null;
   suspension: SuspensionPublica | null;
-  transferencia: TransferenciaSimulada | null;
+  transferencia: Transferencia | null;
 }
 
 export interface CalificacionPublica {

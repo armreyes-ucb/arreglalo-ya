@@ -55,7 +55,7 @@ import { Suspension } from '../entities/suspension.entity.js';
 import { TrabajadorZona } from '../entities/trabajador-zona.entity.js';
 import { Zona } from '../entities/zona.entity.js';
 import type { PagoPublico } from '../pagos/interfaces/pago-publico.interface.js';
-import type { TransferenciaSimulada } from '../pagos/interfaces/transferencia-simulada.interface.js';
+import type { TransferenciaPublica } from '../pagos/interfaces/transferencia.interface.js';
 import { PagosService } from '../pagos/pagos.service.js';
 import { TrabajadoresService } from '../trabajadores/trabajadores.service.js';
 import type { CancelarSolicitudDto } from './dto/cancelar-solicitud.dto.js';
@@ -1323,7 +1323,7 @@ export class SolicitudesService {
 
       let devolucion: Devolucion | null = null;
       let suspension: Suspension | null = null;
-      let transferencia: TransferenciaSimulada | null = null;
+      let transferencia: TransferenciaPublica | null = null;
 
       if (pago && pago.estadoQr === EstadoQr.PENDIENTE) {
         pago.estadoQr = EstadoQr.VENCIDO;
@@ -1340,9 +1340,10 @@ export class SolicitudesService {
             );
         } else if (actor === 'CLIENTE') {
           transferencia =
-            await this.pagosService.registrarTransferenciaSimulada(
+            await this.pagosService.registrarTransferencia(
               manager,
               pago,
+              usuarioId,
             );
         }
       }

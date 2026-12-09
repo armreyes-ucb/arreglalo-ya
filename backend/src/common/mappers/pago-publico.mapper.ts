@@ -1,7 +1,10 @@
 import type { Pago } from '../../entities/pago.entity.js';
 import type { PagoPublico } from '../../pagos/interfaces/pago-publico.interface.js';
+import { leerTransferencia } from '../../pagos/utils/transferencia.js';
 
 export function toPagoPublico(pago: Pago): PagoPublico {
+  const transferencia = leerTransferencia(pago);
+
   return {
     id: pago.id,
     solicitud_id: pago.solicitudId,
@@ -20,6 +23,7 @@ export function toPagoPublico(pago: Pago): PagoPublico {
     fecha_confirmacion_trabajador:
       pago.fechaConfirmacionTrabajador,
     transferido_al_trabajador: pago.transferidoAlTrabajador,
-    comprobante_transferencia: pago.comprobanteTransferencia,
+    comprobante_transferencia: transferencia?.referencia ?? null,
+    transferencia,
   };
 }

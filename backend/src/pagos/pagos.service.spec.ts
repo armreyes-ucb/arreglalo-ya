@@ -15,7 +15,11 @@ import { EstadoOferta } from '../common/enums/estado-oferta.enum.js';
 import { EstadoQr } from '../common/enums/estado-qr.enum.js';
 import { EstadoReclamo } from '../common/enums/estado-reclamo.enum.js';
 import { EstadoSolicitud } from '../common/enums/estado-solicitud.enum.js';
+import { EstadoTransferencia } from '../common/enums/estado-transferencia.enum.js';
 import { EspecialidadTipo } from '../common/enums/especialidad-tipo.enum.js';
+import { Rol } from '../common/enums/rol.enum.js';
+import type { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface.js';
+import { toPagoPublico } from '../common/mappers/pago-publico.mapper.js';
 import { BusinessRulesService } from '../common/services/business-rules.service.js';
 import { CONFIGURACION_POR_DEFECTO } from '../configuracion/configuracion.constants.js';
 import type { ConfiguracionPlataforma } from '../configuracion/interfaces/configuracion-plataforma.interface.js';
@@ -36,6 +40,14 @@ const CLIENTE_ID = '33333333-3333-4333-8333-333333333333';
 const PERFIL_ID = '22222222-2222-4222-8222-222222222222';
 const USUARIO_TRABAJADOR = '11111111-1111-4111-8111-111111111111';
 const OFERTA_ID = '66666666-6666-4666-8666-666666666666';
+const SUPERVISOR_ID = '55555555-5555-4555-8555-555555555555';
+
+const SUPERVISOR: AuthenticatedUser = {
+  id: SUPERVISOR_ID,
+  telefono: '7302147771',
+  roles: [Rol.SUPERVISOR],
+  rolActivo: Rol.SUPERVISOR,
+};
 
 function crearSolicitud(
   overrides: Partial<Solicitud> = {},
@@ -396,12 +408,14 @@ describe('PagosService', () => {
     );
     expect(resultado.transferencia).toEqual(
       expect.objectContaining({
-        monto: 80,
-        comision_plataforma: 20,
-        simulada: true,
+        monto_bruto: 100,
+        comision_pct: 5,
+        comision: 20,
+        monto_neto: 80,
+        estado: 'COMPLETADA',
       }),
     );
-    expect(resultado.transferencia?.comprobante).toMatch(/^SIM-/);
+    expect(resultado.transferencia?.referencia).toMatch(/^TRF-/);
     expect(solicitud.estado).toBe(EstadoSolicitud.FINALIZADA);
     expect(solicitud.cerradaEn).not.toBeNull();
     expect(pago.transferidoAlTrabajador).toBe(true);
@@ -459,7 +473,7 @@ describe('PagosService', () => {
     expect(final.estado_solicitud).toBe(
       EstadoSolicitud.FINALIZADA,
     );
-    expect(final.transferencia?.monto).toBe(80);
+    expect(final.transferencia?.monto_neto).toBe(80);
     expect(pago.yaPagueCliente).toBe(true);
   });
 
@@ -500,7 +514,7 @@ describe('PagosService', () => {
     expect(resultado.estado_solicitud).toBe(
       EstadoSolicitud.FINALIZADA,
     );
-    expect(resultado.transferencia?.monto).toBe(80);
+    expect(resultado.transferencia?.monto_neto).toBe(80);
     expect(pago.yaPagueCliente).toBe(false);
   });
 
@@ -540,7 +554,7 @@ describe('PagosService', () => {
     expect(resultado.estado_solicitud).toBe(
       EstadoSolicitud.FINALIZADA,
     );
-    expect(resultado.transferencia?.comprobante).toMatch(/^SIM-/);
+    expect(resultado.transferencia?.referencia).toMatch(/^TRF-/);
     expect(pago.saldo75ConfirmadoTrabajador).toBe(false);
   });
 
@@ -828,5 +842,166 @@ describe('PagosService', () => {
     const cerradas = await service.cerrarPendientes48h();
 
     expect(cerradas).toBe(0);
+  });
+
+  it('registra la transferencia con desglose bruto, comisión y neto', async () => {
+    const pago = crearPago({ estadoQr: EstadoQr.PAGADO });
+
+    const transferencia = await service.registrarTransferencia(
+      manager,
+      pago,
+      USUARIO_TRABAJADOR,
+    );
+
+    expect(transferencia.estado).toBe(
+      EstadoTransferencia.COMPLETADA,
+    );
+    expect(transferencia.monto_bruto).toBe(100);
+    expect(transferencia.comision_pct).toBe(5);
+    expect(transferencia.comision).toBe(20);
+    expect(transferencia.monto_neto).toBe(80);
+    expect(transferencia.referencia).toMatch(/^TRF-/);
+    expect(transferencia.ejecutado_por).toBe(
+      USUARIO_TRABAJADOR,
+    );
+    expect(transferencia.ejecutado_en).not.toBeNull();
+    expect(transferencia.eventos.map((evento) => evento.estado)).toEqual([
+      EstadoTransferencia.PENDIENTE,
+      EstadoTransferencia.EN_PROCESO,
+      EstadoTransferencia.COMPLETADA,
+    ]);
+    expect(pago.transferidoAlTrabajador).toBe(true);
+  });
+
+  it('si el pago no trae comisión, la calcula con la configuración vigente', async () => {
+    const pago = crearPago({
+      estadoQr: EstadoQr.PAGADO,
+      comision5: Number.NaN,
+    });
+
+    const transferencia = await service.registrarTransferencia(
+      manager,
+      pago,
+      USUARIO_TRABAJADOR,
+    );
+
+    // comision_pct = 5 % del total y pago_inicial_pct = 25 % del total.
+    expect(transferencia.comision_pct).toBe(5);
+    expect(transferencia.monto_bruto).toBe(100);
+    expect(transferencia.comision).toBe(20);
+    expect(transferencia.monto_neto).toBe(80);
+  });
+
+  it('no duplica la transferencia si el pago ya fue transferido', async () => {
+    const pago = crearPago({ estadoQr: EstadoQr.PAGADO });
+
+    const primera = await service.registrarTransferencia(
+      manager,
+      pago,
+      USUARIO_TRABAJADOR,
+    );
+    const segunda = await service.registrarTransferencia(
+      manager,
+      pago,
+      SUPERVISOR_ID,
+    );
+
+    expect(segunda.id).toBe(primera.id);
+    expect(segunda.referencia).toBe(primera.referencia);
+    expect(segunda.eventos).toHaveLength(3);
+    expect(pago.comprobanteTransferencia).toContain(
+      primera.referencia ?? '',
+    );
+  });
+
+  it('rechaza una transición inválida de la transferencia', async () => {
+    const pago = crearPago({ estadoQr: EstadoQr.PAGADO });
+    manager.findOne.mockResolvedValue(pago);
+
+    await service.crearTransferenciaPendiente(
+      manager,
+      pago,
+      SUPERVISOR_ID,
+    );
+
+    await expect(
+      service.actualizarTransferencia(SUPERVISOR, PAGO_ID, {
+        estado: EstadoTransferencia.COMPLETADA,
+      }),
+    ).rejects.toThrow('Transición de transferencia inválida');
+  });
+
+  it('permite PENDIENTE -> EN_PROCESO -> FALLIDA y guarda el motivo', async () => {
+    const pago = crearPago({ estadoQr: EstadoQr.PAGADO });
+    manager.findOne.mockResolvedValue(pago);
+
+    await service.crearTransferenciaPendiente(
+      manager,
+      pago,
+      SUPERVISOR_ID,
+    );
+
+    const enProceso = await service.actualizarTransferencia(
+      SUPERVISOR,
+      PAGO_ID,
+      { estado: EstadoTransferencia.EN_PROCESO },
+    );
+    expect(enProceso.estado).toBe(
+      EstadoTransferencia.EN_PROCESO,
+    );
+
+    const fallida = await service.actualizarTransferencia(
+      SUPERVISOR,
+      PAGO_ID,
+      {
+        estado: EstadoTransferencia.FALLIDA,
+        motivo: 'Cuenta bancaria del técnico rechazada',
+      },
+    );
+
+    expect(fallida.estado).toBe(EstadoTransferencia.FALLIDA);
+    expect(fallida.motivo_fallo).toBe(
+      'Cuenta bancaria del técnico rechazada',
+    );
+    expect(fallida.ejecutado_por).toBe(SUPERVISOR_ID);
+    expect(pago.transferidoAlTrabajador).toBe(false);
+    expect(fallida.eventos).toHaveLength(3);
+  });
+
+  it('exige motivo al marcar la transferencia como fallida', async () => {
+    const pago = crearPago({ estadoQr: EstadoQr.PAGADO });
+    manager.findOne.mockResolvedValue(pago);
+
+    await service.crearTransferenciaPendiente(
+      manager,
+      pago,
+      SUPERVISOR_ID,
+    );
+    await service.actualizarTransferencia(SUPERVISOR, PAGO_ID, {
+      estado: EstadoTransferencia.EN_PROCESO,
+    });
+
+    await expect(
+      service.actualizarTransferencia(SUPERVISOR, PAGO_ID, {
+        estado: EstadoTransferencia.FALLIDA,
+      }),
+    ).rejects.toThrow('El motivo es obligatorio');
+  });
+
+  it('lee comprobantes antiguos como transferencias completadas', () => {
+    const pago = crearPago({
+      estadoQr: EstadoQr.PAGADO,
+      transferidoAlTrabajador: true,
+      comprobanteTransferencia: 'SIM-LEGADO',
+    });
+
+    const publico = toPagoPublico(pago);
+
+    expect(publico.transferencia?.estado).toBe(
+      EstadoTransferencia.COMPLETADA,
+    );
+    expect(publico.transferencia?.comision_pct).toBe(5);
+    expect(publico.transferencia?.monto_neto).toBe(80);
+    expect(publico.comprobante_transferencia).toBe('SIM-LEGADO');
   });
 });
