@@ -23,6 +23,7 @@ import type { JwtPayload } from './interfaces/jwt-payload.interface.js';
 import type { SolicitarCodigoResponse } from './interfaces/solicitar-codigo-response.interface.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegistroDto } from './dto/registro.dto.js';
+import { debeMostrarCodigoOtp } from './otp-visibility.js';
 import { SmsVerificationService } from './sms-verification.service.js';
 
 const BCRYPT_ROUNDS = 12;
@@ -55,8 +56,10 @@ export class AuthService {
       mensaje: 'Código de verificación generado',
       expira_en_segundos: expiraEnSegundos,
     };
-    if (process.env.NODE_ENV !== 'production') {
+    if (debeMostrarCodigoOtp()) {
       respuesta.codigo_desarrollo = codigo;
+      respuesta.motivo_desarrollo =
+        'Canal SMS simulado: el código se muestra solo en entorno demo/desarrollo.';
     }
     return respuesta;
   }

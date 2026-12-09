@@ -63,7 +63,7 @@ describe('AuthService', () => {
   let service: AuthService;
 
   beforeEach(() => {
-    vi.stubEnv('NODE_ENV', 'test');
+    vi.stubEnv('NODE_ENV', 'development');
     vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
     usuarioRepo = {
       findOne: vi.fn(),
@@ -164,6 +164,28 @@ describe('AuthService', () => {
       codigo: incorrecto,
     };
     await expect(service.registro(dto)).rejects.toThrow('incorrecto');
+  });
+
+  it('expone el código y el motivo en entorno de desarrollo', async () => {
+    usuarioRepo.findOne.mockResolvedValue(null);
+
+    const respuesta = await service.solicitarCodigo('+59170000009');
+
+    expect(respuesta.codigo_desarrollo).toMatch(/^\d{6}$/);
+    expect(respuesta.motivo_desarrollo).toContain('simulado');
+    expect(respuesta.expira_en_segundos).toBe(300);
+  });
+
+  it('no expone el código en producción aunque el flag esté activo', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('OTP_MOSTRAR_CODIGO', 'true');
+    usuarioRepo.findOne.mockResolvedValue(null);
+
+    const respuesta = await service.solicitarCodigo('+59170000009');
+
+    expect(respuesta.codigo_desarrollo).toBeUndefined();
+    expect(respuesta.motivo_desarrollo).toBeUndefined();
+    expect(respuesta.expira_en_segundos).toBe(300);
   });
 
   it('inicia sesión y devuelve token con rol CLIENTE', async () => {
