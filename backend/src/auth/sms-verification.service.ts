@@ -1,56 +1,76 @@
 import { randomInt } from 'node:crypto';
-import {
-  BadRequestException,
-  HttpException,
-  HttpStatus,
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { debeMostrarCodigoOtp } from './otp-visibility.js';
+
+const EXPIRACION_MS = 5 * 60 * 1000;
+const MAX_INTENTOS = 3;
+const LONGITUD_CODIGO = 6;
+
+export type ResultadoEnvioOtp = 'ENVIADO' | 'ERROR';
+
+/** Registro de cada envío simulado, usado como evidencia en pruebas y demo. */
+export interface EnvioOtp {
+  telefono: string;
+  fecha: Date;
+  resultado: ResultadoEnvioOtp;
+  canal: 'SIMULADO';
+}
 
 interface CodigoVerificacion {
   codigo: string;
   expiraEn: number;
   intentos: number;
-  ultimoEnvio: number;
+  creadoEn: number;
 }
 
+/**
+ * OTP de 6 dígitos con almacenamiento temporal en memoria.
+ *
+ * Reglas:
+ * - expira a los 5 minutos;
+ * - admite 3 intentos por código;
+ * - un nuevo código invalida el anterior del mismo teléfono;
+ * - cada envío queda registrado con teléfono, fecha, resultado y canal.
+ *
+ * El envío por SMS sigue siendo simulado: no se integra un proveedor externo.
+ */
 @Injectable()
 export class SmsVerificationService {
   private readonly logger = new Logger(SmsVerificationService.name);
   private readonly codigos = new Map<string, CodigoVerificacion>();
-  private readonly expiracionMs = 10 * 60 * 1000;
-  private readonly maxIntentos = 5;
-  private readonly cooldownMs = 60 * 1000;
+  private readonly envios: EnvioOtp[] = [];
 
+  /**
+   * Genera un código nuevo e invalida de inmediato el anterior del teléfono.
+   */
   generarCodigo(telefono: string): {
     codigo: string;
     expiraEnSegundos: number;
   } {
     const ahora = Date.now();
     this.limpiarExpirados(ahora);
-    const existente = this.codigos.get(telefono);
-    if (existente && ahora - existente.ultimoEnvio < this.cooldownMs) {
-      const segundos = Math.ceil(
-        (this.cooldownMs - (ahora - existente.ultimoEnvio)) / 1000,
-      );
-      throw new HttpException(
-        `Espera ${segundos} segundos para solicitar otro código`,
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-    const codigo = randomInt(0, 1_000_000).toString().padStart(6, '0');
+
+    // Invalidación explícita: solo puede existir un código vigente por teléfono.
+    this.codigos.delete(telefono);
+
+    const codigo = this.generarCodigoAleatorio();
     this.codigos.set(telefono, {
       codigo,
-      expiraEn: ahora + this.expiracionMs,
+      expiraEn: ahora + EXPIRACION_MS,
       intentos: 0,
-      ultimoEnvio: ahora,
+      creadoEn: ahora,
     });
-    if (process.env.NODE_ENV !== 'production') {
-      this.logger.log(`Código SMS mock para ${telefono}: ${codigo}`);
-    }
+    this.registrarEnvio(telefono, ahora, 'ENVIADO');
+
+    this.logger.log(
+      debeMostrarCodigoOtp()
+        ? `OTP simulado enviado a ${telefono}: ${codigo} (vence en 5 min)`
+        : `OTP simulado enviado a ${telefono} (vence en 5 min)`,
+    );
+
     return {
       codigo,
-      expiraEnSegundos: this.expiracionMs / 1000,
+      expiraEnSegundos: EXPIRACION_MS / 1000,
     };
   }
 
@@ -65,7 +85,7 @@ export class SmsVerificationService {
       this.codigos.delete(telefono);
       throw new BadRequestException('El código de verificación expiró');
     }
-    if (registro.intentos >= this.maxIntentos) {
+    if (registro.intentos >= MAX_INTENTOS) {
       this.codigos.delete(telefono);
       throw new BadRequestException(
         'Se superó el máximo de intentos. Solicita un nuevo código',
@@ -73,7 +93,7 @@ export class SmsVerificationService {
     }
     if (registro.codigo !== codigo) {
       registro.intentos += 1;
-      if (registro.intentos >= this.maxIntentos) {
+      if (registro.intentos >= MAX_INTENTOS) {
         this.codigos.delete(telefono);
         throw new BadRequestException(
           'Se superó el máximo de intentos. Solicita un nuevo código',
@@ -82,6 +102,31 @@ export class SmsVerificationService {
       throw new BadRequestException('Código de verificación incorrecto');
     }
     this.codigos.delete(telefono);
+  }
+
+  /** Devuelve una copia del registro de envíos para evidencia. */
+  listarEnvios(): readonly EnvioOtp[] {
+    return [...this.envios];
+  }
+
+  /** Aislado para poder sustituirlo en las pruebas de invalidación. */
+  private generarCodigoAleatorio(): string {
+    return randomInt(0, 10 ** LONGITUD_CODIGO)
+      .toString()
+      .padStart(LONGITUD_CODIGO, '0');
+  }
+
+  private registrarEnvio(
+    telefono: string,
+    ahora: number,
+    resultado: ResultadoEnvioOtp,
+  ): void {
+    this.envios.push({
+      telefono,
+      fecha: new Date(ahora),
+      resultado,
+      canal: 'SIMULADO',
+    });
   }
 
   private limpiarExpirados(ahora: number): void {
