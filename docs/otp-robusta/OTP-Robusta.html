@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>OTP robusta · Arréglalo Ya</title>
+<style>
+  :root{
+    --azul:#0b3b66; --azul2:#0e7490; --cielo:#0ea5e9;
+    --tinta:#1f2937; --suave:#475569; --borde:#cbd5e1;
+    --fondo:#f8fafc; --verde:#059669; --ambar:#d97706; --rojo:#dc2626;
+  }
+  @page{ size:A4; margin:18mm 16mm 16mm; }
+  @page:first{ margin:0; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    font-size:10.2pt; line-height:1.55; color:var(--tinta);
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  h1,h2,h3,h4{ color:var(--azul); margin:0 0 6px; line-height:1.25; }
+  h1.section{
+    page-break-before:always; font-size:20pt;
+    border-bottom:3px solid var(--cielo); padding-bottom:6px; margin-top:0;
+  }
+  h2{ font-size:13.5pt; margin-top:18px; }
+  h3{ font-size:11.4pt; margin-top:14px; }
+  h4{ font-size:10.4pt; margin-top:12px; }
+  p{ margin:6px 0 9px; }
+  ul,ol{ margin:6px 0 10px 18px; padding:0; }
+  li{ margin:3px 0; }
+  a{ color:#0369a1; text-decoration:none; }
+  table{ width:100%; border-collapse:collapse; margin:10px 0 14px; font-size:9.2pt; }
+  th{ background:var(--azul); color:#fff; text-align:left; padding:7px 8px; font-weight:600; }
+  td{ border:1px solid var(--borde); padding:6px 8px; vertical-align:top; }
+  tr:nth-child(even) td{ background:var(--fondo); }
+  code{ font-family:"Cascadia Code",Consolas,"Courier New",monospace; font-size:8.8pt; background:#eef2f7; padding:1px 4px; border-radius:3px; }
+  pre{ background:var(--fondo); border-left:4px solid var(--cielo); padding:10px 12px; overflow:visible; font-family:"Cascadia Code",Consolas,"Courier New",monospace; font-size:8.2pt; line-height:1.45; white-space:pre-wrap; word-break:break-word; page-break-inside:avoid; }
+  pre code{ background:none; padding:0; font-size:inherit; }
+  .note,.warning,.success{ padding:9px 12px; border-radius:4px; margin:10px 0; font-size:9.5pt; page-break-inside:avoid; }
+  .note{ background:#eff6ff; border-left:4px solid #2563eb; }
+  .warning{ background:#fffbeb; border-left:4px solid var(--ambar); }
+  .success{ background:#ecfdf5; border-left:4px solid var(--verde); }
+  .small{ font-size:9pt; color:var(--suave); }
+  .center{ text-align:center; }
+  .avoid{ page-break-inside:avoid; }
+  .badge{ display:inline-block; padding:1px 6px; border-radius:999px; font-size:7.8pt; font-weight:700; }
+  .ok{ background:#d1fae5; color:#065f46; }
+  .no{ background:#fee2e2; color:#991b1b; }
+  .mid{ background:#fef3c7; color:#92400e; }
+  .tag{ display:inline-block; background:#e0f2fe; color:#075985; border-radius:3px; padding:1px 5px; font-size:8pt; font-family:monospace; }
+  .cards{ display:grid; grid-template-columns:repeat(4,1fr); gap:3mm; margin:6mm 0; }
+  .card{ border:1px solid var(--borde); border-radius:5px; padding:4mm; text-align:center; background:var(--fondo); }
+  .card .value{ font-size:17pt; font-weight:700; color:var(--azul); display:block; }
+  .card .label{ font-size:8pt; color:var(--suave); text-transform:uppercase; letter-spacing:.5px; }
+  .cover{ height:297mm; background:linear-gradient(135deg,#0b3b66 0%,#0e7490 100%); color:#fff; padding:26mm 22mm; position:relative; page-break-after:always; }
+  .cover h1{ color:#fff; font-size:34pt; margin:0 0 4mm; }
+  .cover h2{ color:#bae6fd; font-size:15.5pt; font-weight:400; margin:0 0 10mm; }
+  .cover .kicker{ text-transform:uppercase; letter-spacing:2px; font-size:9.5pt; color:#bae6fd; }
+  .cover .meta{ display:grid; grid-template-columns:1fr 1fr; gap:4mm 10mm; margin-top:26mm; font-size:10pt; }
+  .cover .meta span{ display:block; color:#bae6fd; font-size:8.2pt; text-transform:uppercase; letter-spacing:1px; }
+  .cover .meta strong{ font-size:10.8pt; }
+  .cover .footer{ position:absolute; bottom:18mm; left:22mm; right:22mm; border-top:1px solid rgba(255,255,255,.35); padding-top:4mm; font-size:8.4pt; color:#e0f2fe; }
+  .toc{ columns:2; column-gap:12mm; }
+  .toc div{ break-inside:avoid; margin:2mm 0; font-size:9.5pt; }
+  .toc .num{ display:inline-block; width:8mm; color:#0284c7; font-weight:700; }
+  figure{ margin:10px 0 16px; page-break-inside:avoid; }
+  figcaption{ font-size:8.5pt; color:var(--suave); text-align:center; margin-top:4px; }
+  .two-col{ display:grid; grid-template-columns:1fr 1fr; gap:6mm; }
+  .kpi{ border:1px solid var(--borde); border-radius:5px; padding:8px 10px; margin:4px 0; }
+  .kpi strong{ color:var(--azul); }
+  .page-end{ page-break-after:always; }
+</style>
+</head>
+<body>
+
+<!-- ============================ PORTADA ============================ -->
+<div class="cover">
+  <div class="kicker">Proyecto Arréglalo Ya · Sistemas de Información</div>
+  <h1>OTP robusta</h1>
+  <h2>Documentación técnica de la implementación<br>Autenticación · Código de verificación · Seguridad</h2>
+  <div class="meta">
+    <div><span>Autor</span><strong>Samuel Nostas</strong></div>
+    <div><span>Rol</span><strong>Backend · Autenticación / OTP</strong></div>
+    <div><span>Repositorio</span><strong>github.com/armreyes-ucb/arreglalo-ya</strong></div>
+    <div><span>Rama</span><strong>feature/samuel-nostas-otp</strong></div>
+    <div><span>Base</span><strong>main @ 625facc</strong></div>
+    <div><span>Commit de implementación</span><strong>4556dd0</strong></div>
+    <div><span>Fecha</span><strong>8 de diciembre de 2026</strong></div>
+    <div><span>Versión</span><strong>1.0</strong></div>
+  </div>
+  <div class="footer">
+    Documento elaborado a partir del código real de la rama y de las salidas de pruebas ejecutadas
+    el 8 de diciembre de 2026. El canal SMS es simulado; la lógica de negocio del OTP es real.
+  </div>
+</div>
+
+<!-- ============================ RESUMEN ============================ -->
+<h1 class="section">Resumen ejecutivo</h1>
+<p>
+  Este documento describe la implementación de un <strong>OTP robusto</strong> para el registro de usuarios
+  de <em>Arréglalo Ya</em>. El OTP es un código numérico de un solo uso que se envía al teléfono y se valida
+  antes de crear la cuenta. En este proyecto el <strong>canal SMS es simulado</strong> por tratarse de un
+  entorno académico sin proveedor externo, pero <strong>toda la lógica interna es real</strong>:
+  generación criptográfica, expiración, límite de intentos, invalidación del código anterior, registro de
+  envíos y control estricto de visibilidad del código.
+</p>
+
+<div class="cards">
+  <div class="card"><span class="value">266</span><span class="label">Pruebas unitarias backend</span></div>
+  <div class="card"><span class="value">25</span><span class="label">Pruebas e2e backend</span></div>
+  <div class="card"><span class="value">41</span><span class="label">Pruebas frontend</span></div>
+  <div class="card"><span class="value">2</span><span class="label">Builds en verde</span></div>
+</div>
+
+<h2>Qué se implementó</h2>
+<ul>
+  <li><strong>Código de 6 dígitos</strong> generado con <code>crypto.randomInt</code> y relleno con ceros a la izquierda.</li>
+  <li><strong>Expiración de 5 minutos</strong> por código.</li>
+  <li><strong>Máximo 3 intentos</strong> por código; al tercer fallo el código se invalida.</li>
+  <li><strong>Un solo código vigente por teléfono</strong>; pedir uno nuevo invalida el anterior de inmediato.</li>
+  <li><strong>Registro de envíos</strong> con teléfono, fecha, resultado y canal, disponible para pruebas y evidencia.</li>
+  <li><strong>Visibilidad controlada</strong>: el código y el motivo solo se devuelven en <code>development</code>,
+      <code>demo</code> o con <code>OTP_MOSTRAR_CODIGO=true</code>. En <code>production</code> nunca se devuelven,
+      ni siquiera con el flag activo.</li>
+  <li><strong>Pruebas</strong> de expiración, intentos, invalidación, auditoría y visibilidad, además de la suite
+      completa del proyecto.</li>
+</ul>
+
+<div class="success">
+  <strong>Resultado:</strong> la suite completa quedó en verde y el flujo real de registro con OTP fue
+  probado contra PostgreSQL: código incorrecto devuelve 400 y código correcto crea el usuario con 201.
+</div>
+
+<h2>Índice</h2>
+<div class="toc">
+  <div><span class="num">1</span> Contexto y objetivo</div>
+  <div><span class="num">2</span> Estado inicial y hallazgos</div>
+  <div><span class="num">3</span> Diseño de la solución</div>
+  <div><span class="num">4</span> Implementación</div>
+  <div><span class="num">5</span> Seguridad y robustez</div>
+  <div><span class="num">6</span> Pruebas y evidencias</div>
+  <div><span class="num">7</span> Manual de instalación y configuración (5.13)</div>
+  <div><span class="num">8</span> Aporte a interfaces (5.11)</div>
+  <div><span class="num">9</span> Justificación del SMS simulado (5.4 / 5.12)</div>
+  <div><span class="num">10</span> Contribución individual (5.15)</div>
+  <div><span class="num">11</span> Anexos y checklist de PR</div>
+</div>
+
+<!-- ============================ 1. CONTEXTO ============================ -->
+<h1 class="section">1. Contexto y objetivo</h1>
+<p>
+  El proyecto <strong>Arréglalo Ya</strong> conecta clientes con técnicos verificados. El registro de una
+  cuenta requiere validar el número de teléfono para evitar cuentas falsas y para que el número quede
+  asociado a una persona real. La validación se realiza con un <strong>OTP</strong> (One-Time Password).
+</p>
+
+<h2>1.1 Alcance de esta entrega</h2>
+<p>
+  La tarea asignada a Samuel Nostas fue <strong>“OTP robusta”</strong>: revisar el servicio existente,
+  implementar la lógica interna real, mantener el canal SMS como simulado y agregar pruebas. La entrega
+  incluye, además, la documentación técnica y la evidencia de ejecución.
+</p>
+
+<h2>1.2 Requisitos solicitados</h2>
+<table>
+  <thead><tr><th style="width:8%">#</th><th>Requisito</th><th style="width:20%">Estado</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Código de 6 dígitos aleatorio</td><td><span class="badge ok">Cumplido</span></td></tr>
+    <tr><td>2</td><td>Expiración de 5 minutos</td><td><span class="badge ok">Cumplido</span></td></tr>
+    <tr><td>3</td><td>Máximo 3 intentos por código</td><td><span class="badge ok">Cumplido</span></td></tr>
+    <tr><td>4</td><td>Almacenamiento temporal por teléfono</td><td><span class="badge ok">Cumplido</span></td></tr>
+    <tr><td>5</td><td>Invalidar el código anterior al pedir uno nuevo</td><td><span class="badge ok">Cumplido</span></td></tr>
+    <tr><td>6</td><td>Registro de cada envío (teléfono, fecha, resultado)</td><td><span class="badge ok">Cumplido</span></td></tr>
+    <tr><td>7</td><td>Código y motivo solo en demo/desarrollo; nunca en producción</td><td><span class="badge ok">Cumplido</span></td></tr>
+    <tr><td>8</td><td>Pruebas de válido, expirado, incorrecto, límite e invalidación</td><td><span class="badge ok">Cumplido</span></td></tr>
+    <tr><td>9</td><td>Ejecutar <code>npm run test:e2e</code> antes del PR</td><td><span class="badge ok">25/25</span></td></tr>
+    <tr><td>10</td><td>Documentación 5.13, apoyo 5.11 y justificación 5.4/5.12</td><td><span class="badge ok">Este documento</span></td></tr>
+  </tbody>
+</table>
+
+<h2>1.3 Restricciones del trabajo</h2>
+<ul>
+  <li>Base obligatoria: <code>main</code> en el commit <code>625facc</code> (no <code>dev</code> ni ramas de otros).</li>
+  <li>Rama propia: <code>feature/samuel-nostas-otp</code>.</li>
+  <li>PR hacia <code>main</code>, con descripción y evidencias.</li>
+  <li>No subir <code>.env</code>, credenciales ni archivos temporales.</li>
+  <li>No modificar archivos compartidos sin avisar; en esta entrega no fue necesario tocar
+      <code>frontend/src/app/core/models.ts</code>.</li>
+</ul>
+
+<!-- ============================ 2. ESTADO INICIAL ============================ -->
+<h1 class="section">2. Estado inicial y hallazgos</h1>
+<p>
+  Antes de la implementación, <code>SmsVerificationService</code> ya generaba códigos y los guardaba en
+  un <code>Map</code> en memoria, pero con parámetros distintos a los solicitados y sin registro de envíos.
+  El análisis encontró cinco brechas.
+</p>
+
+<h2>2.1 Comparación requisito / estado inicial</h2>
+<table>
+  <thead><tr><th style="width:26%">Requisito</th><th style="width:30%">Estado inicial</th><th>Brecha</th></tr></thead>
+  <tbody>
+    <tr><td>6 dígitos</td><td><code>randomInt(0, 1_000_000)</code> + <code>padStart(6, '0')</code></td><td>Correcto; se conserva y se aísla para pruebas.</td></tr>
+    <tr><td>Expiración 5 min</td><td><code>10 * 60 * 1000</code></td><td>El doble de lo pedido.</td></tr>
+    <tr><td>Máximo 3 intentos</td><td><code>maxIntentos = 5</code></td><td>Dos intentos extra.</td></tr>
+    <tr><td>Invalidar anterior</td><td><code>Map.set</code> sobrescribía</td><td>Funcionaba de forma implícita, sin prueba ni intención explícita.</td></tr>
+    <tr><td>Registro de envíos</td><td>Solo <code>Logger.log</code> con el código</td><td>No había estructura de teléfono/fecha/resultado.</td></tr>
+    <tr><td>Visibilidad del código</td><td><code>NODE_ENV !== 'production'</code></td><td>Con <code>NODE_ENV</code> indefinido o <code>test</code> el código se filtraba.</td></tr>
+  </tbody>
+</table>
+
+<h2>2.2 El hallazgo de seguridad</h2>
+<p>La condición original era:</p>
+<pre><code>if (process.env.NODE_ENV !== 'production') {
+  respuesta.codigo_desarrollo = codigo;
+}</code></pre>
+<p>
+  Si el backend se ejecuta con <code>npm run start:dev</code> sin definir <code>NODE_ENV</code>, la variable
+  queda <code>undefined</code>, la condición se cumple y el código se devuelve al cliente. Lo mismo ocurre en
+  <code>test</code>. El requisito exige una lista blanca explícita: solo <code>development</code>,
+  <code>demo</code> o <code>OTP_MOSTRAR_CODIGO=true</code>. La nueva regla invierte la lógica y además
+  bloquea producción de forma absoluta.
+</p>
+
+<div class="warning">
+  <strong>Riesgo corregido:</strong> un despliegue con <code>NODE_ENV</code> mal configurado podía exponer
+  el OTP en la respuesta HTTP. Ahora la visibilidad es explícita y <code>production</code> siempre gana.
+</div>
+
+<!-- ============================ 3. DISEÑO ============================ -->
+<h1 class="section">3. Diseño de la solución</h1>
+
+<h2>3.1 Flujo funcional</h2>
+<ol>
+  <li><strong>Solicitar código:</strong> el cliente envía su teléfono a <code>POST /auth/solicitar-codigo</code>.</li>
+  <li><strong>Generar:</strong> <code>AuthService</code> verifica que el teléfono no esté registrado y delega en
+      <code>SmsVerificationService.generarCodigo</code>.</li>
+  <li><strong>Invalidar y guardar:</strong> el servicio borra el código anterior del teléfono y guarda el nuevo
+      con vencimiento a 5 minutos y contador de intentos en cero.</li>
+  <li><strong>Registrar envío:</strong> se añade una entrada de auditoría y se escribe un log; el código solo
+      aparece en el log si el entorno lo permite.</li>
+  <li><strong>Responder:</strong> en desarrollo/demo se devuelve el código y el motivo; en producción solo
+      el mensaje genérico y los 300 segundos.</li>
+  <li><strong>Registrar usuario:</strong> el cliente envía el código a <code>POST /auth/registro</code>;
+      <code>validarCodigo</code> comprueba existencia, expiración, intentos y coincidencia. Si es correcto,
+      el código se consume y se crea el usuario en PostgreSQL.</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 760 250" width="100%" role="img" aria-label="Diagrama de estados del OTP">
+  <defs>
+    <marker id="flecha" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+    <marker id="flechaVerde" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#059669"/>
+    </marker>
+    <marker id="flechaRoja" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#dc2626"/>
+    </marker>
+    <marker id="flechaAmbar" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#d97706"/>
+    </marker>
+  </defs>
+
+  <circle cx="38" cy="125" r="13" fill="#0b3b66"/>
+  <text x="38" y="155" font-size="10" fill="#475569" text-anchor="middle">inicio</text>
+
+  <rect x="80" y="100" width="125" height="50" rx="8" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="142" y="121" font-size="11" fill="#1f2937" text-anchor="middle" font-weight="600">Sin código</text>
+  <text x="142" y="137" font-size="9" fill="#475569" text-anchor="middle">no hay OTP vigente</text>
+
+  <rect x="275" y="88" width="170" height="74" rx="8" fill="#eff6ff" stroke="#2563eb"/>
+  <text x="360" y="110" font-size="11" fill="#1f2937" text-anchor="middle" font-weight="600">Código activo</text>
+  <text x="360" y="126" font-size="9" fill="#475569" text-anchor="middle">6 dígitos · 5 minutos</text>
+  <text x="360" y="140" font-size="9" fill="#475569" text-anchor="middle">3 intentos · 1 por teléfono</text>
+
+  <rect x="545" y="22" width="170" height="48" rx="8" fill="#ecfdf5" stroke="#059669"/>
+  <text x="630" y="43" font-size="11" fill="#065f46" text-anchor="middle" font-weight="600">Validado</text>
+  <text x="630" y="58" font-size="9" fill="#047857" text-anchor="middle">se consume y crea usuario</text>
+
+  <rect x="545" y="96" width="170" height="48" rx="8" fill="#fffbeb" stroke="#d97706"/>
+  <text x="630" y="117" font-size="11" fill="#92400e" text-anchor="middle" font-weight="600">Reemplazado</text>
+  <text x="630" y="132" font-size="9" fill="#92400e" text-anchor="middle">nuevo código invalida el anterior</text>
+
+  <rect x="545" y="170" width="170" height="54" rx="8" fill="#fef2f2" stroke="#dc2626"/>
+  <text x="630" y="191" font-size="11" fill="#991b1b" text-anchor="middle" font-weight="600">Expirado / bloqueado</text>
+  <text x="630" y="206" font-size="9" fill="#991b1b" text-anchor="middle">5 minutos o 3 fallos</text>
+
+  <line x1="52" y1="125" x2="78" y2="125" stroke="#475569" stroke-width="1.5" marker-end="url(#flecha)"/>
+  <line x1="206" y1="125" x2="273" y2="125" stroke="#475569" stroke-width="1.5" marker-end="url(#flecha)"/>
+  <text x="240" y="116" font-size="9" fill="#475569" text-anchor="middle">solicitar</text>
+
+  <line x1="446" y1="110" x2="543" y2="55" stroke="#059669" stroke-width="1.5" marker-end="url(#flechaVerde)"/>
+  <text x="494" y="75" font-size="9" fill="#047857" text-anchor="middle">código correcto</text>
+
+  <line x1="446" y1="125" x2="543" y2="120" stroke="#d97706" stroke-width="1.5" marker-end="url(#flechaAmbar)"/>
+  <text x="494" y="112" font-size="9" fill="#92400e" text-anchor="middle">nuevo pedido</text>
+
+  <line x1="446" y1="142" x2="543" y2="190" stroke="#dc2626" stroke-width="1.5" marker-end="url(#flechaRoja)"/>
+  <text x="494" y="180" font-size="9" fill="#991b1b" text-anchor="middle">5 min / 3 fallos</text>
+</svg>
+<figcaption>Figura 1. Ciclo de vida de un código OTP. Solo puede existir un código vigente por teléfono.</figcaption>
+</figure>
+
+<h2>3.2 Decisiones de diseño</h2>
+<table>
+  <thead><tr><th style="width:24%">Decisión</th><th>Justificación</th><th style="width:26%">Evolución recomendada</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Almacenamiento en <code>Map</code> en memoria</td>
+      <td>El OTP es temporal y el proyecto corre en una sola instancia. Evita una migración de esquema y mantiene
+          el alcance de la tarea. Los códigos se pierden al reiniciar, lo cual es aceptable: el usuario puede pedir otro.</td>
+      <td>Redis con TTL para múltiples instancias o balanceo.</td>
+    </tr>
+    <tr>
+      <td>Sin cooldown de reenvío</td>
+      <td>El requisito pide que un nuevo pedido invalide el anterior; un cooldown de 60 s impedía demostrarlo de inmediato.
+          Se prioriza el cumplimiento literal y se documenta el riesgo.</td>
+      <td>Rate limiting por teléfono/IP en el API gateway o un middleware dedicado.</td>
+    </tr>
+    <tr>
+      <td>Auditoría en memoria + logs</td>
+      <td>Se necesita evidencia de cada envío sin agregar una tabla al esquema compartido. El registro estructurado
+          permite probar la funcionalidad y deja trazas en los logs.</td>
+      <td>Tabla <code>envio_otp</code> o exportación a observabilidad si se requiere persistencia.</td>
+    </tr>
+    <tr>
+      <td>Código en texto plano en memoria</td>
+      <td>El canal es simulado y el código debe poder mostrarse en demo. No se persiste en base de datos.</td>
+      <td>En producción: hash del código, TTL corto y proveedor real (Twilio, AWS SNS, etc.).</td>
+    </tr>
+    <tr>
+      <td>Visibilidad centralizada</td>
+      <td>Una sola función decide si se muestra el código, tanto en la respuesta como en los logs. Evita reglas
+          duplicadas y olvidos.</td>
+      <td>Mantener la regla y agregar pruebas de configuración por entorno.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.3 Contrato de respuesta</h2>
+<table>
+  <thead><tr><th>Campo</th><th>Tipo</th><th>Desarrollo / demo</th><th>Producción</th></tr></thead>
+  <tbody>
+    <tr><td><code>mensaje</code></td><td>string</td><td>Sí</td><td>Sí</td></tr>
+    <tr><td><code>expira_en_segundos</code></td><td>number</td><td>300</td><td>300</td></tr>
+    <tr><td><code>codigo_desarrollo</code></td><td>string (6 dígitos)</td><td>Sí</td><td><strong>No</strong></td></tr>
+    <tr><td><code>motivo_desarrollo</code></td><td>string</td><td>Sí</td><td><strong>No</strong></td></tr>
+  </tbody>
+</table>
+
+<!-- ============================ 4. IMPLEMENTACIÓN ============================ -->
+<h1 class="section">4. Implementación</h1>
+
+<h2>4.1 Archivos modificados y creados</h2>
+<table>
+  <thead><tr><th style="width:44%">Archivo</th><th>Tipo</th><th>Propósito</th></tr></thead>
+  <tbody>
+    <tr><td><code>backend/src/auth/otp-visibility.ts</code></td><td>Nuevo</td><td>Regla única de visibilidad del código.</td></tr>
+    <tr><td><code>backend/src/auth/otp-visibility.spec.ts</code></td><td>Nuevo</td><td>Pruebas de development, demo, test, flag y producción.</td></tr>
+    <tr><td><code>backend/src/auth/sms-verification.service.ts</code></td><td>Modificado</td><td>5 minutos, 3 intentos, invalidación, auditoría y logs.</td></tr>
+    <tr><td><code>backend/src/auth/sms-verification.service.spec.ts</code></td><td>Modificado</td><td>Pruebas del ciclo completo y de la invalidación.</td></tr>
+    <tr><td><code>backend/src/auth/auth.service.ts</code></td><td>Modificado</td><td>Uso de la regla de visibilidad y motivo de desarrollo.</td></tr>
+    <tr><td><code>backend/src/auth/auth.service.spec.ts</code></td><td>Modificado</td><td>Pruebas de exposición en desarrollo y ocultamiento en producción.</td></tr>
+    <tr><td><code>backend/src/auth/interfaces/solicitar-codigo-response.interface.ts</code></td><td>Modificado</td><td>Campo <code>motivo_desarrollo</code> documentado.</td></tr>
+    <tr><td><code>backend/.env.example</code></td><td>Modificado</td><td>Documentación de <code>NODE_ENV</code> y <code>OTP_MOSTRAR_CODIGO</code>.</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <strong>Sin cambios en base de datos:</strong> el OTP es temporal y vive en memoria. No se agregó una tabla
+  para no alterar el esquema compartido. El registro de envíos es una estructura en memoria y logs; se
+  documenta como limitación y se propone su persistencia para producción.
+</div>
+
+<h2>4.2 Regla de visibilidad</h2>
+<pre><code>export function debeMostrarCodigoOtp(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  const entorno = (env.NODE_ENV ?? '').trim().toLowerCase();
+
+  // En producción NUNCA se muestra, aunque el flag esté activo.
+  if (entorno === 'production') {
+    return false;
+  }
+
+  const flagActivo =
+    (env.OTP_MOSTRAR_CODIGO ?? '').trim().toLowerCase() === 'true';
+
+  return (
+    entorno === 'development' || entorno === 'demo' || flagActivo
+  );
+}</code></pre>
+
+<h2>4.3 Servicio OTP</h2>
+<pre><code>const EXPIRACION_MS = 5 * 60 * 1000;
+const MAX_INTENTOS = 3;
+const LONGITUD_CODIGO = 6;
+
+generarCodigo(telefono: string) {
+  const ahora = Date.now();
+  this.limpiarExpirados(ahora);
+
+  // Invalidación explícita: un solo código vigente por teléfono.
+  this.codigos.delete(telefono);
+
+  const codigo = this.generarCodigoAleatorio();
+  this.codigos.set(telefono, {
+    codigo,
+    expiraEn: ahora + EXPIRACION_MS,
+    intentos: 0,
+    creadoEn: ahora,
+  });
+
+  this.registrarEnvio(telefono, ahora, 'ENVIADO');
+  this.logger.log(
+    debeMostrarCodigoOtp()
+      ? `OTP simulado enviado a ${telefono}: ${codigo} (vence en 5 min)`
+      : `OTP simulado enviado a ${telefono} (vence en 5 min)`,
+  );
+
+  return { codigo, expiraEnSegundos: EXPIRACION_MS / 1000 };
+}</code></pre>
+
+<pre><code>validarCodigo(telefono: string, codigo: string): void {
+  const registro = this.codigos.get(telefono);
+  if (!registro) {
+    throw new BadRequestException(
+      'Solicita un código de verificación para este teléfono',
+    );
+  }
+  if (Date.now() &gt;= registro.expiraEn) {
+    this.codigos.delete(telefono);
+    throw new BadRequestException('El código de verificación expiró');
+  }
+  if (registro.intentos &gt;= MAX_INTENTOS) {
+    this.codigos.delete(telefono);
+    throw new BadRequestException(
+      'Se superó el máximo de intentos. Solicita un nuevo código',
+    );
+  }
+  if (registro.codigo !== codigo) {
+    registro.intentos += 1;
+    if (registro.intentos &gt;= MAX_INTENTOS) {
+      this.codigos.delete(telefono);
+      throw new BadRequestException(
+        'Se superó el máximo de intentos. Solicita un nuevo código',
+      );
+    }
+    throw new BadRequestException('Código de verificación incorrecto');
+  }
+  this.codigos.delete(telefono);
+}</code></pre>
+
+<h2>4.4 Registro de envíos</h2>
+<pre><code>export interface EnvioOtp {
+  telefono: string;
+  fecha: Date;
+  resultado: 'ENVIADO' | 'ERROR';
+  canal: 'SIMULADO';
+}
+
+private registrarEnvio(
+  telefono: string,
+  ahora: number,
+  resultado: ResultadoEnvioOtp,
+): void {
+  this.envios.push({
+    telefono,
+    fecha: new Date(ahora),
+    resultado,
+    canal: 'SIMULADO',
+  });
+}
+
+listarEnvios(): readonly EnvioOtp[] {
+  return [...this.envios];
+}</code></pre>
+
+<h2>4.5 Exposición en AuthService</h2>
+<pre><code>const { codigo, expiraEnSegundos } =
+  this.smsVerificationService.generarCodigo(telefonoNormalizado);
+
+const respuesta: SolicitarCodigoResponse = {
+  mensaje: 'Código de verificación generado',
+  expira_en_segundos: expiraEnSegundos,
+};
+
+if (debeMostrarCodigoOtp()) {
+  respuesta.codigo_desarrollo = codigo;
+  respuesta.motivo_desarrollo =
+    'Canal SMS simulado: el código se muestra solo en entorno demo/desarrollo.';
+}
+
+return respuesta;</code></pre>
+
+<h2>4.6 Configuración</h2>
+<pre><code># Entorno de ejecución: development | demo | production
+NODE_ENV=development
+
+# Muestra el código OTP en la respuesta SOLO en development/demo.
+# En production se ignora siempre, aunque esté en true.
+OTP_MOSTRAR_CODIGO=false</code></pre>
+
+<div class="warning">
+  <strong>Operación:</strong> para la demo local se usa <code>NODE_ENV=development</code> y, si se desea,
+  <code>OTP_MOSTRAR_CODIGO=true</code>. En producción se define <code>NODE_ENV=production</code> y el código
+  nunca se devuelve. El archivo <code>.env</code> no se versiona.
+</div>
+
+<!-- ============================ 5. SEGURIDAD ============================ -->
+<h1 class="section">5. Seguridad y robustez</h1>
+
+<h2>5.1 Controles implementados</h2>
+<table>
+  <thead><tr><th style="width:28%">Riesgo</th><th>Control</th><th style="width:30%">Evidencia</th></tr></thead>
+  <tbody>
+    <tr><td>Fuga del código en producción</td><td><code>debeMostrarCodigoOtp</code> devuelve <code>false</code> si <code>NODE_ENV=production</code>, incluso con el flag activo.</td><td>Prueba unitaria + respuesta de producción sin código.</td></tr>
+    <tr><td>Fuerza bruta</td><td>Máximo 3 intentos; al tercero se invalida el código.</td><td>Prueba de intentos.</td></tr>
+    <tr><td>Reutilización</td><td>El código se elimina al validarse correctamente.</td><td>Prueba de un solo uso.</td></tr>
+    <tr><td>Código viejo</td><td>Un nuevo pedido borra el código anterior antes de guardar el nuevo.</td><td>Prueba de invalidación.</td></tr>
+    <tr><td>Código eterno</td><td>Expiración estricta a los 300 segundos.</td><td>Prueba de expiración.</td></tr>
+    <tr><td>Fuga por logs</td><td>El código solo aparece en el log si el entorno lo permite.</td><td>Función de visibilidad compartida.</td></tr>
+    <tr><td>Errores ambiguos</td><td>Mensajes claros: expiró, incorrecto, máximo de intentos, solicita un código.</td><td>Pruebas y flujo real.</td></tr>
+  </tbody>
+</table>
+
+<h2>5.2 Limitaciones conocidas</h2>
+<table>
+  <thead><tr><th style="width:30%">Limitación</th><th>Impacto</th><th>Mitigación / evolución</th></tr></thead>
+  <tbody>
+    <tr><td>Almacenamiento en memoria</td><td>Los códigos se pierden al reiniciar y no se comparten entre instancias.</td><td>Redis con TTL para despliegues con varias réplicas.</td></tr>
+    <tr><td>Sin rate limiting</td><td>Un atacante podría pedir muchos códigos y consumir recursos.</td><td>Limitar por teléfono/IP en el gateway; el requisito prioriza la invalidación inmediata.</td></tr>
+    <tr><td>Canal SMS simulado</td><td>No hay entrega real de SMS.</td><td>Integrar un proveedor; la interfaz del servicio ya está separada.</td></tr>
+    <tr><td>Auditoría en memoria</td><td>El registro de envíos no sobrevive al reinicio.</td><td>Tabla <code>envio_otp</code> o exportación a observabilidad.</td></tr>
+    <tr><td>Código en texto plano en memoria</td><td>Si se accede al proceso, el código es legible.</td><td>Hash + TTL corto en producción.</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <strong>Por qué no se hashea el código:</strong> el canal es simulado y el código debe mostrarse en la demo.
+  En un entorno real se almacenaría un hash con sal y se compararía con <code>timingSafeEqual</code>, o se
+  delegaría la verificación al proveedor. Esta decisión se documenta para la defensa.
+</div>
+
+<!-- ============================ 6. PRUEBAS ============================ -->
+<h1 class="section">6. Pruebas y evidencias</h1>
+
+<h2>6.1 Matriz de pruebas unitarias del OTP</h2>
+<table>
+  <thead><tr><th style="width:6%">#</th><th>Caso</th><th>Resultado esperado</th><th style="width:12%">Estado</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Generación de código</td><td>6 dígitos y expiración de 300 s</td><td><span class="badge ok">OK</span></td></tr>
+    <tr><td>2</td><td>Código correcto</td><td>Se valida una sola vez; el segundo intento pide un código nuevo</td><td><span class="badge ok">OK</span></td></tr>
+    <tr><td>3</td><td>Código expirado</td><td>Después de 5 minutos lanza “expiró”</td><td><span class="badge ok">OK</span></td></tr>
+    <tr><td>4</td><td>Tres intentos incorrectos</td><td>Al tercero lanza “máximo de intentos” e invalida</td><td><span class="badge ok">OK</span></td></tr>
+    <tr><td>5</td><td>Nuevo código invalida el anterior</td><td>El código viejo falla; el nuevo funciona</td><td><span class="badge ok">OK</span></td></tr>
+    <tr><td>6</td><td>Registro de envíos</td><td>Dos envíos con teléfono, fecha, resultado y canal</td><td><span class="badge ok">OK</span></td></tr>
+    <tr><td>7</td><td>Visibilidad development/demo</td><td>El código se muestra</td><td><span class="badge ok">OK</span></td></tr>
+    <tr><td>8</td><td>Visibilidad test/indefinido</td><td>El código se oculta</td><td><span class="badge ok">OK</span></td></tr>
+    <tr><td>9</td><td>Visibilidad producción</td><td>Se oculta incluso con <code>OTP_MOSTRAR_CODIGO=true</code></td><td><span class="badge ok">OK</span></td></tr>
+    <tr><td>10</td><td>AuthService en desarrollo</td><td>Respuesta con código y motivo</td><td><span class="badge ok">OK</span></td></tr>
+    <tr><td>11</td><td>AuthService en producción</td><td>Respuesta sin código ni motivo</td><td><span class="badge ok">OK</span></td></tr>
+  </tbody>
+</table>
+
+<h2>6.2 Ejecución de la suite</h2>
+<table>
+  <thead><tr><th>Comando</th><th>Archivos</th><th>Casos</th><th>Resultado</th></tr></thead>
+  <tbody>
+    <tr><td><code>npm test</code> (backend)</td><td>36</td><td>266</td><td><span class="badge ok">266/266</span></td></tr>
+    <tr><td><code>npm run test:e2e</code> (backend)</td><td>5</td><td>25</td><td><span class="badge ok">25/25</span></td></tr>
+    <tr><td><code>npm test</code> (frontend)</td><td>13</td><td>41</td><td><span class="badge ok">41/41</span></td></tr>
+    <tr><td><code>npm run build</code> (backend)</td><td>—</td><td>—</td><td><span class="badge ok">OK</span></td></tr>
+    <tr><td><code>npm run build</code> (frontend)</td><td>—</td><td>—</td><td><span class="badge ok">OK</span></td></tr>
+  </tbody>
+</table>
+
+<h3>Salida real de las pruebas</h3>
+<pre><code># Backend · unitarias
+Test Files  36 passed (36)
+     Tests  266 passed (266)
+
+# Backend · e2e
+Test Files  5 passed (5)
+     Tests  25 passed (25)
+
+# Frontend · unitarias
+Test Files  13 passed (13)
+     Tests  41 passed (41)</code></pre>
+
+<h2>6.3 Evidencia del flujo real contra la API</h2>
+<p>
+  Se levantó el backend en <code>development</code> y se ejecutó el flujo completo con un teléfono de prueba.
+  El código se mostró en la respuesta, un código incorrecto devolvió 400 y el código correcto creó el usuario
+  con 201. Posteriormente se eliminó el usuario de prueba.
+</p>
+<pre><code>POST /auth/solicitar-codigo  → 200
+{
+  "mensaje": "Código de verificación generado",
+  "expira_en_segundos": 300,
+  "codigo_desarrollo": "722719",
+  "motivo_desarrollo": "Canal SMS simulado: el código se muestra solo en entorno demo/desarrollo."
+}
+
+POST /auth/registro (código incorrecto) → 400
+{
+  "message": "Código de verificación incorrecto",
+  "error": "Bad Request",
+  "statusCode": 400
+}
+
+POST /auth/registro (código correcto) → 201
+{
+  "nombre_completo": "Registro OTP Demo",
+  "telefono": "70000993",
+  "roles": ["CLIENTE"],
+  "estado": "ACTIVO"
+}</code></pre>
+
+<h2>6.4 Evidencia de producción: el código no se expone</h2>
+<p>
+  Se levantó el backend con <code>NODE_ENV=production</code> y <code>OTP_MOSTRAR_CODIGO=true</code>. La
+  respuesta no incluyó el código ni el motivo, lo que demuestra que la regla de producción tiene prioridad.
+</p>
+<pre><code>POST /auth/solicitar-codigo  → 200
+{
+  "mensaje": "Código de verificación generado",
+  "expira_en_segundos": 300
+}</code></pre>
+
+<h2>6.5 Entorno de pruebas</h2>
+<table>
+  <thead><tr><th>Cuenta demo</th><th>Teléfono</th><th>Rol</th><th>Uso</th></tr></thead>
+  <tbody>
+    <tr><td>Cliente Demo</td><td><code>7225028655</code></td><td>CLIENTE</td><td>Login y flujos de cliente en e2e</td></tr>
+    <tr><td>Trabajador Demo</td><td><code>7154344274</code></td><td>TRABAJADOR</td><td>Perfil, resumen de reputación y ofertas</td></tr>
+    <tr><td>Supervisor Demo</td><td><code>7302147771</code></td><td>SUPERVISOR</td><td>Flujos de supervisión</td></tr>
+    <tr><td>Superadmin Demo</td><td><code>7854100849</code></td><td>SUPERADMIN</td><td>Configuración y reportes</td></tr>
+  </tbody>
+</table>
+<p class="small">
+  La contraseña demo se define en el entorno privado del equipo y no se incluye en este documento.
+  Las cuentas se crearon en PostgreSQL para ejecutar los 25 e2e; el trabajador tiene perfil y zona asignada.
+</p>
+
+<div class="success">
+  <strong>Conclusión de pruebas:</strong> los requisitos 1 a 9 están cubiertos por pruebas automatizadas
+  y por una ejecución real contra la API y PostgreSQL. La suite completa del proyecto permanece en verde.
+</div>
+
+<!-- ============================ 7. MANUAL 5.13 ============================ -->
+<h1 class="section">7. Manual de instalación y configuración (5.13)</h1>
+
+<h2>7.1 Requisitos</h2>
+<table>
+  <thead><tr><th>Componente</th><th>Versión verificada</th><th>Observación</th></tr></thead>
+  <tbody>
+    <tr><td>Node.js</td><td>24.20.0</td><td>Compatible con NestJS 12 y Angular 22.</td></tr>
+    <tr><td>npm</td><td>12.2.3</td><td>Gestor de dependencias.</td></tr>
+    <tr><td>PostgreSQL</td><td>19.0</td><td>Base <code>arreglalo_ya_db</code>.</td></tr>
+    <tr><td>NestJS</td><td>12.0.1</td><td>Backend.</td></tr>
+    <tr><td>Angular</td><td>22.2</td><td>Frontend.</td></tr>
+    <tr><td>TypeORM</td><td>1.1.2</td><td>Acceso a datos.</td></tr>
+    <tr><td>TypeScript</td><td>6.0.2</td><td>Compilación.</td></tr>
+    <tr><td>Vitest</td><td>4.1.12 / 5.1.0</td><td>Pruebas backend / frontend.</td></tr>
+  </tbody>
+</table>
+
+<h2>7.2 Obtener el código</h2>
+<pre><code>git clone https://github.com/armreyes-ucb/arreglalo-ya.git
+cd arreglalo-ya
+git fetch origin
+git switch -c feature/samuel-nostas-otp origin/main
+# La base debe ser main @ 625facc
+git rev-parse origin/main</code></pre>
+
+<h2>7.3 Base de datos</h2>
+<p>
+  El proyecto usa PostgreSQL con el esquema de 17 tablas del equipo. El repositorio no incluye un script
+  único de creación de todo el esquema; se debe restaurar el dump/seed entregado por el equipo o ejecutar
+  los scripts de base disponibles. Para esta entrega se usó la base local <code>arreglalo_ya_db</code>.
+</p>
+<div class="warning">
+  <strong>Nota importante:</strong> <code>backend/seed-demo.sql</code> está desactualizado: usa columnas
+  <code>email</code> y <code>rol</code> que no existen en el esquema actual (<code>usuario</code> usa
+  <code>telefono</code> y <code>roles text[]</code>). No lo ejecutes tal cual. Usa el dump del equipo o el
+  script de cuentas demo del anexo A.4.
+</div>
+
+<h2>7.4 Variables de entorno del backend</h2>
+<table>
+  <thead><tr><th>Variable</th><th>Ejemplo</th><th>Uso</th></tr></thead>
+  <tbody>
+    <tr><td><code>DB_HOST</code></td><td><code>localhost</code></td><td>Host de PostgreSQL.</td></tr>
+    <tr><td><code>DB_PORT</code></td><td><code>5432</code></td><td>Puerto.</td></tr>
+    <tr><td><code>DB_USERNAME</code></td><td><code>postgres</code></td><td>Usuario.</td></tr>
+    <tr><td><code>DB_PASSWORD</code></td><td><em>privado</em></td><td>Contraseña; no se versiona.</td></tr>
+    <tr><td><code>DB_DATABASE</code></td><td><code>arreglalo_ya_db</code></td><td>Nombre de la base.</td></tr>
+    <tr><td><code>JWT_SECRET</code></td><td><em>privado</em></td><td>Firma de tokens.</td></tr>
+    <tr><td><code>JWT_EXPIRES_IN</code></td><td><code>7d</code></td><td>Vigencia del token.</td></tr>
+    <tr><td><code>PORT</code></td><td><code>3000</code></td><td>Puerto del backend.</td></tr>
+    <tr><td><code>NODE_ENV</code></td><td><code>development</code></td><td><code>development</code>, <code>demo</code> o <code>production</code>.</td></tr>
+    <tr><td><code>OTP_MOSTRAR_CODIGO</code></td><td><code>false</code></td><td>Muestra el código solo si es <code>true</code>; en producción se ignora.</td></tr>
+  </tbody>
+</table>
+
+<h2>7.5 Instalación y ejecución</h2>
+<pre><code># Backend
+cd backend
+npm ci
+# crear .env a partir de .env.example y completar credenciales
+npm run start:dev          # http://localhost:3000
+
+# Frontend (otra terminal)
+cd frontend
+npm ci
+npm start                  # http://localhost:4200</code></pre>
+
+<h2>7.6 Pruebas</h2>
+<pre><code># Backend
+cd backend
+npm test                   # 266 unitarias
+npm run build
+npm run test:e2e           # 25 e2e (requiere base demo)
+
+# Frontend
+cd frontend
+npm test                   # 41 unitarias
+npm run build</code></pre>
+
+<h2>7.7 Demostración del OTP</h2>
+<ol>
+  <li>Configura <code>NODE_ENV=development</code> y, opcionalmente, <code>OTP_MOSTRAR_CODIGO=true</code>.</li>
+  <li>Abre <code>http://localhost:4200/registro</code>.</li>
+  <li>Completa nombre, teléfono y contraseña; solicita el código.</li>
+  <li>En desarrollo, la pantalla muestra el código de 6 dígitos. En producción no se muestra: llegaría por SMS real.</li>
+  <li>Ingresa el código y confirma. El usuario se crea en PostgreSQL.</li>
+</ol>
+
+<h2>7.8 Solución de problemas</h2>
+<table>
+  <thead><tr><th style="width:34%">Síntoma</th><th>Causa probable</th><th>Solución</th></tr></thead>
+  <tbody>
+    <tr><td>El código no aparece en el registro</td><td><code>NODE_ENV</code> no es development/demo y el flag está apagado</td><td>Define <code>NODE_ENV=development</code> o <code>OTP_MOSTRAR_CODIGO=true</code>.</td></tr>
+    <tr><td>El código aparece en producción</td><td>Configuración incorrecta</td><td>Verifica <code>NODE_ENV=production</code>; la regla lo oculta siempre.</td></tr>
+    <tr><td>“El código expiró”</td><td>Pasaron más de 5 minutos</td><td>Solicita un código nuevo.</td></tr>
+    <tr><td>“Máximo de intentos”</td><td>Tres fallos</td><td>Solicita un código nuevo; el anterior se invalidó.</td></tr>
+    <tr><td>Los e2e fallan en login</td><td>Faltan las cuentas demo o el perfil del trabajador</td><td>Restaura el dump/seed o ejecuta el script del anexo A.4.</td></tr>
+    <tr><td>Error de conexión a PostgreSQL</td><td>Servicio detenido o credenciales incorrectas</td><td>Verifica el servicio y las variables <code>DB_*</code>.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================ 8. 5.11 ============================ -->
+<h1 class="section">8. Aporte a interfaces (5.11)</h1>
+<p>
+  El OTP se integra en la pantalla de <strong>Crear cuenta</strong>. El flujo tiene dos pasos y no requirió
+  modificar el modelo compartido del frontend: la interfaz <code>SolicitarCodigoResponse</code> ya incluía
+  <code>codigo_desarrollo</code>, y Angular ignora los campos adicionales de la respuesta.
+</p>
+
+<h2>8.1 Flujo de la pantalla</h2>
+<table>
+  <thead><tr><th style="width:18%">Paso</th><th>Campos / acciones</th><th>Validación</th></tr></thead>
+  <tbody>
+    <tr><td>1. Datos</td><td>Nombre completo, teléfono, contraseña, aceptación de términos.</td><td>Nombre mínimo 3; teléfono mínimo 7; contraseña mínimo 8; términos obligatorios.</td></tr>
+    <tr><td>2. Código</td><td>Entrada de 6 dígitos y botón de confirmación.</td><td>Exactamente 6 dígitos; errores del backend visibles.</td></tr>
+    <tr><td>Desarrollo</td><td>Aviso con el código generado.</td><td>Solo aparece si la respuesta incluye <code>codigo_desarrollo</code>.</td></tr>
+    <tr><td>Producción</td><td>Sin aviso de código; el usuario espera el SMS real.</td><td>El backend no expone el código.</td></tr>
+  </tbody>
+</table>
+
+<h2>8.2 Mensajes de error visibles</h2>
+<ul>
+  <li>“Solicita un código de verificación para este teléfono”.</li>
+  <li>“El código de verificación expiró”.</li>
+  <li>“Código de verificación incorrecto”.</li>
+  <li>“Se superó el máximo de intentos. Solicita un nuevo código”.</li>
+  <li>“El teléfono ya está registrado. Inicia sesión”.</li>
+</ul>
+
+<h2>8.3 Consumo de la API</h2>
+<pre><code>POST /auth/solicitar-codigo   { "telefono": "70000991" }
+POST /auth/registro            { "nombre_completo", "telefono", "password",
+                                "acepto_terminos", "codigo" }</code></pre>
+<p>
+  En desarrollo, la respuesta de solicitud incluye <code>codigo_desarrollo</code> y
+  <code>motivo_desarrollo</code>. La UI muestra el código; el motivo queda disponible para documentación
+  y pruebas. En producción ambos campos se omiten.
+</p>
+
+<!-- ============================ 9. 5.4 / 5.12 ============================ -->
+<h1 class="section">9. Justificación del SMS simulado (5.4 / 5.12)</h1>
+<p>
+  El enunciado del proyecto permite que el canal SMS sea simulado, siempre que no se trate de una función
+  vacía o de una pantalla que solo aparente funcionar. En esta implementación <strong>solo el transporte
+  externo es simulado</strong>; la lógica interna es real y verificable.
+</p>
+
+<h2>9.1 Qué es real y qué es simulado</h2>
+<table>
+  <thead><tr><th style="width:34%">Aspecto</th><th>Real</th><th>Simulado</th></tr></thead>
+  <tbody>
+    <tr><td>Generación del código</td><td>Sí: <code>crypto.randomInt</code>, 6 dígitos.</td><td>—</td></tr>
+    <tr><td>Expiración</td><td>Sí: 5 minutos, validada en cada intento.</td><td>—</td></tr>
+    <tr><td>Intentos</td><td>Sí: 3, con invalidación al tercero.</td><td>—</td></tr>
+    <tr><td>Invalidación del anterior</td><td>Sí: se borra antes de guardar el nuevo.</td><td>—</td></tr>
+    <tr><td>Auditoría de envíos</td><td>Sí: teléfono, fecha, resultado y canal.</td><td>—</td></tr>
+    <tr><td>Entrega del SMS</td><td>—</td><td>Sí: no hay proveedor externo; el código se muestra en dev/demo.</td></tr>
+    <tr><td>Producción</td><td>El código no se expone.</td><td>El SMS real se integraría con un proveedor.</td></tr>
+  </tbody>
+</table>
+
+<h2>9.2 Por qué es aceptable en el alcance académico</h2>
+<ul>
+  <li>No hay credenciales ni presupuesto para un proveedor SMS real.</li>
+  <li>La simulación conserva el flujo completo: solicitar, generar, validar, expirar, bloquear e invalidar.</li>
+  <li>El código solo se muestra en desarrollo/demo; en producción se oculta, lo que demuestra la separación
+      entre entorno de prueba y entorno real.</li>
+  <li>La lógica está cubierta por pruebas y por una ejecución real contra la API y PostgreSQL.</li>
+</ul>
+
+<h2>9.3 Integración futura con un proveedor real</h2>
+<ol>
+  <li>Crear una interfaz <code>ProveedorSms</code> con un método <code>enviar(telefono, codigo)</code>.</li>
+  <li>Implementar adaptadores para Twilio, AWS SNS o similar.</li>
+  <li>Guardar el código hasheado en Redis con TTL de 5 minutos y un contador de intentos.</li>
+  <li>Agregar rate limiting por teléfono/IP y alertas de fraude.</li>
+  <li>Persistir el registro de envíos en una tabla o en el sistema de observabilidad.</li>
+</ol>
+
+<!-- ============================ 10. 5.15 ============================ -->
+<h1 class="section">10. Contribución individual (5.15)</h1>
+<table>
+  <thead><tr><th style="width:18%">Integrante</th><th>Funcionalidades</th><th style="width:24%">Commits / PR</th><th style="width:20%">Evidencias</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><strong>Samuel Nostas</strong></td>
+      <td>
+        OTP robusta: 6 dígitos, expiración 5 min, 3 intentos, invalidación del código anterior,
+        registro de envíos, visibilidad solo en demo/desarrollo y pruebas unitarias/e2e.
+      </td>
+      <td>
+        <code>4556dd0</code><br>
+        Rama: <code>feature/samuel-nostas-otp</code><br>
+        PR: <em>pendiente de abrir</em><br>
+        <span class="small">Enlace directo: github.com/armreyes-ucb/arreglalo-ya/pull/new/feature/samuel-nostas-otp</span>
+      </td>
+      <td>
+        Suite 266 + 25 + 41 en verde;<br>
+        builds OK;<br>
+        este PDF;<br>
+        JSON de evidencias.
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <strong>Para completar el 5.15:</strong> abre el PR con el enlace anterior, pega la descripción y los
+  comandos de prueba, y reemplaza “pendiente de abrir” por el enlace final. Pide a otro integrante que
+  revise y comente el PR, y responde sus observaciones.
+</div>
+
+<!-- ============================ 11. ANEXOS ============================ -->
+<h1 class="section">11. Anexos y checklist de PR</h1>
+
+<h2>A.1 Checklist antes de cada commit</h2>
+<table>
+  <thead><tr><th>Verificación</th><th>Comando</th><th>Estado</th></tr></thead>
+  <tbody>
+    <tr><td>Unitarias backend</td><td><code>cd backend &amp;&amp; npm test</code></td><td><span class="badge ok">266/266</span></td></tr>
+    <tr><td>Build backend</td><td><code>npm run build</code></td><td><span class="badge ok">OK</span></td></tr>
+    <tr><td>E2E backend</td><td><code>npm run test:e2e</code></td><td><span class="badge ok">25/25</span></td></tr>
+    <tr><td>Unitarias frontend</td><td><code>cd frontend &amp;&amp; npm test</code></td><td><span class="badge ok">41/41</span></td></tr>
+    <tr><td>Build frontend</td><td><code>npm run build</code></td><td><span class="badge ok">OK</span></td></tr>
+    <tr><td>Sin secretos</td><td>Revisar que <code>.env</code> no esté en el commit</td><td><span class="badge ok">OK</span></td></tr>
+  </tbody>
+</table>
+
+<h2>A.2 Checklist del PR</h2>
+<ul>
+  <li>Rama <code>feature/samuel-nostas-otp</code> basada en <code>main@625facc</code>.</li>
+  <li>PR hacia <code>main</code>, no hacia <code>dev</code>.</li>
+  <li>Título descriptivo y cuerpo con qué hace, cómo se prueba y salidas.</li>
+  <li>Sin <code>.env</code>, credenciales, tokens ni archivos temporales.</li>
+  <li>Revisión de otro integrante y respuesta a comentarios.</li>
+  <li>Fila de 5.15 completada con el enlace final del PR.</li>
+</ul>
+
+<h2>A.3 Evidencias adjuntas</h2>
+<ul>
+  <li><code>docs/otp-robusta/evidencias/otp-dev.json</code>: respuesta con código y motivo en desarrollo.</li>
+  <li><code>docs/otp-robusta/evidencias/otp-produccion.json</code>: respuesta sin código en producción.</li>
+  <li><code>docs/otp-robusta/evidencias/otp-flujo.json</code>: flujo completo (200, 400, 201).</li>
+  <li><code>docs/otp-robusta/evidencias/backend-unit.txt</code>, <code>backend-e2e.txt</code>, <code>frontend-unit.txt</code>: salidas de pruebas.</li>
+</ul>
+
+<h2>A.4 Script de cuentas demo</h2>
+<p>
+  El siguiente script crea las cuatro cuentas demo y el perfil del trabajador. Debe ejecutarse en
+  <code>backend/</code>, con la contraseña en la variable <code>DEMO_PASSWORD</code>. No se versiona la
+  contraseña.
+</p>
+<pre><code>import bcrypt from 'bcrypt';
+import pg from 'pg';
+
+const password = process.env.DEMO_PASSWORD;
+const cuentas = [
+  ['7225028655', 'Cliente Demo', ['CLIENTE']],
+  ['7154344274', 'Trabajador Demo', ['TRABAJADOR']],
+  ['7302147771', 'Supervisor Demo', ['SUPERVISOR']],
+  ['7854100849', 'Superadmin Demo', ['SUPERADMIN']],
+];
+
+const pool = new pg.Pool({
+  host: process.env.DB_HOST, port: Number(process.env.DB_PORT),
+  user: process.env.DB_USERNAME, password: process.env.DB_PASSWORD,
+  database: process.env.DB_DATABASE,
+});
+
+const hash = await bcrypt.hash(password, 12);
+let trabajadorId;
+for (const [telefono, nombre, roles] of cuentas) {
+  const r = await pool.query(
+    `INSERT INTO usuario (nombre_completo, telefono, password_hash, roles, estado,
+       intentos_fallidos, bloqueado_hasta, acepto_terminos)
+     VALUES ($1,$2,$3,$4::text[],'ACTIVO',0,NULL,true)
+     ON CONFLICT (telefono) DO UPDATE SET
+       nombre_completo = EXCLUDED.nombre_completo,
+       password_hash = EXCLUDED.password_hash,
+       roles = EXCLUDED.roles, estado = 'ACTIVO',
+       intentos_fallidos = 0, bloqueado_hasta = NULL
+     RETURNING id`,
+    [nombre, telefono, hash, roles],
+  );
+  if (telefono === '7154344274') trabajadorId = r.rows[0].id;
+}
+
+await pool.query(
+  `INSERT INTO perfil_trabajador (usuario_id, especialidades, horarios,
+     precios_estimados, nivel_verificacion, promedio, trabajos_completados,
+     acepto_contrato_digital, estado)
+   VALUES ($1, ARRAY['PLOMERIA']::especialidad_tipo[], 'Lun-Vie 08:00-18:00',
+     '{}'::jsonb, 2, 5.00, 1, true, 'ACTIVO')
+   ON CONFLICT (usuario_id) DO UPDATE SET
+     especialidades = EXCLUDED.especialidades,
+     nivel_verificacion = EXCLUDED.nivel_verificacion,
+     promedio = EXCLUDED.promedio,
+     estado = EXCLUDED.estado`,
+  [trabajadorId],
+);
+
+await pool.query(
+  `INSERT INTO trabajador_zona (trabajador_id, zona_id)
+   SELECT (SELECT id FROM perfil_trabajador WHERE usuario_id = $1), 1
+   WHERE NOT EXISTS (
+     SELECT 1 FROM trabajador_zona
+     WHERE trabajador_id = (SELECT id FROM perfil_trabajador WHERE usuario_id = $1)
+       AND zona_id = 1
+   )`,
+  [trabajadorId],
+);
+
+await pool.end();</code></pre>
+
+<div class="note">
+  <strong>Nota de honestidad:</strong> el script anterior es de apoyo para el entorno de pruebas. No forma
+  parte de la aplicación y no se ejecuta en producción. La contraseña se toma de una variable de entorno.
+</div>
+
+<p class="small" style="margin-top:18px">
+  Documento generado el 8 de diciembre de 2026 a partir de la rama
+  <code>feature/samuel-nostas-otp</code>, commit <code>4556dd0</code>, base <code>625facc</code>.
+  Las cifras de pruebas corresponden a la ejecución registrada en <code>docs/otp-robusta/evidencias/</code>.
+</p>
+
+</body>
+</html>

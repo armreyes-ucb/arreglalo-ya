@@ -1,0 +1,32 @@
+{
+  "solicitud": {
+    "status": 200,
+    "body": {
+      "mensaje": "Código de verificación generado",
+      "expira_en_segundos": 300,
+      "codigo_desarrollo": "722719",
+      "motivo_desarrollo": "Canal SMS simulado: el código se muestra solo en entorno demo/desarrollo."
+    }
+  },
+  "conCodigoIncorrecto": {
+    "status": 400,
+    "body": {
+      "message": "Código de verificación incorrecto",
+      "error": "Bad Request",
+      "statusCode": 400
+    }
+  },
+  "conCodigoCorrecto": {
+    "status": 201,
+    "body": {
+      "id": "8bb5b642-69ab-48b1-813c-04db5d8d0951",
+      "nombre_completo": "Registro OTP Demo",
+      "telefono": "70000993",
+      "roles": [
+        "CLIENTE"
+      ],
+      "estado": "ACTIVO",
+      "fecha_registro": "2026-12-09T01:36:38.848Z"
+    }
+  }
+}
