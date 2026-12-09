@@ -1,4 +1,5 @@
 import type { EstadoQr } from '../../common/enums/estado-qr.enum.js';
+import type { TransferenciaPublica } from './transferencia.interface.js';
 
 export interface PagoPublico {
   id: string;
@@ -17,4 +18,5 @@ export interface PagoPublico {
   fecha_confirmacion_trabajador: Date | null;
   transferido_al_trabajador: boolean;
   comprobante_transferencia: string | null;
+  transferencia: TransferenciaPublica | null;
 }

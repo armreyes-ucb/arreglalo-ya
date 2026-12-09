@@ -102,7 +102,7 @@ function crearSolicitud(
     urgente: false,
     estado: EstadoSolicitud.PUBLICADA,
     creadaEn: new Date('2026-11-09T10:00:00.000Z'),
-    venceEn: new Date('2026-12-09T10:00:00.000Z'),
+    venceEn: new Date(Date.now() + 30 * 24 * 3_600_000),
     entroAlTope: null,
     cerradaEn: null,
   } satisfies Solicitud;
@@ -201,7 +201,7 @@ describe('SolicitudesService', () => {
   let pagosService: {
     crearPagoInicial: ReturnType<typeof vi.fn>;
     registrarDevolucion: ReturnType<typeof vi.fn>;
-    registrarTransferenciaSimulada: ReturnType<typeof vi.fn>;
+    registrarTransferencia: ReturnType<typeof vi.fn>;
   };
   let reglas: BusinessRulesService;
   let manager: {
@@ -238,7 +238,7 @@ describe('SolicitudesService', () => {
     pagosService = {
       crearPagoInicial: vi.fn(),
       registrarDevolucion: vi.fn(),
-      registrarTransferenciaSimulada: vi.fn(),
+      registrarTransferencia: vi.fn(),
     };
     reglas = new BusinessRulesService();
     manager = {
@@ -949,11 +949,22 @@ describe('SolicitudesService', () => {
               : null,
       ),
     );
-    pagosService.registrarTransferenciaSimulada.mockResolvedValue({
-      monto: 80,
-      comision_plataforma: 20,
-      comprobante: 'SIM-PRUEBA',
-      simulada: true,
+    pagosService.registrarTransferencia.mockResolvedValue({
+      id: 'trf-1',
+      pago_id: 'pago-1',
+      estado: 'COMPLETADA',
+      monto_bruto: 100,
+      comision_pct: 5,
+      comision: 20,
+      monto_neto: 80,
+      referencia: 'TRF-PRUEBA',
+      ejecutado_por: CLIENTE_ID,
+      ejecutado_en: new Date().toISOString(),
+      resultado: 'Transferencia completada',
+      motivo_fallo: null,
+      creada_en: new Date().toISOString(),
+      actualizada_en: new Date().toISOString(),
+      eventos: [],
     });
 
     const resultado = await service.cancelar(
@@ -964,10 +975,10 @@ describe('SolicitudesService', () => {
     );
 
     expect(resultado.devolucion).toBeNull();
-    expect(resultado.transferencia?.monto).toBe(80);
+    expect(resultado.transferencia?.monto_neto).toBe(80);
     expect(
-      pagosService.registrarTransferenciaSimulada,
-    ).toHaveBeenCalledWith(manager, pago);
+      pagosService.registrarTransferencia,
+    ).toHaveBeenCalledWith(manager, pago, CLIENTE_ID);
     expect(
       pagosService.registrarDevolucion,
     ).not.toHaveBeenCalled();
