@@ -4,8 +4,10 @@ import { AuthModule } from '../auth/auth.module.js';
 import { BusinessRulesService } from '../common/services/business-rules.service.js';
 import { SancionesService } from '../common/services/sanciones.service.js';
 import { Calificacion } from '../entities/calificacion.entity.js';
+import { ClienteConflictivoResolucion } from '../entities/cliente-conflictivo-resolucion.entity.js';
 import { ClienteConflictivo } from '../entities/cliente-conflictivo.entity.js';
 import { Devolucion } from '../entities/devolucion.entity.js';
+import { Pago } from '../entities/pago.entity.js';
 import { PerfilTrabajador } from '../entities/perfil-trabajador.entity.js';
 import { Reclamo } from '../entities/reclamo.entity.js';
 import { Solicitud } from '../entities/solicitud.entity.js';
@@ -31,7 +33,9 @@ import { SuspensionesService } from './suspensiones.service.js';
       Reclamo,
       Suspension,
       ClienteConflictivo,
+      ClienteConflictivoResolucion,
       Devolucion,
+      Pago,
       Solicitud,
       PerfilTrabajador,
       Usuario,
@@ -56,5 +60,6 @@ import { SuspensionesService } from './suspensiones.service.js';
     BusinessRulesService,
     SancionesService,
   ],
+  exports: [ConflictivosService],
 })
 export class ReputacionModule {}

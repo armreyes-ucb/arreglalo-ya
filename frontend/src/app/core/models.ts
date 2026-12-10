@@ -64,6 +64,33 @@ export interface Zona {
   otb: string;
   municipio: string;
   zonas_vecinas: string[];
+  activa: boolean;
+}
+
+export type MotivoCobertura = 'ZONA_EXACTA' | 'MISMA_OTB' | 'MISMO_NOMBRE' | 'ZONA_VECINA';
+
+export interface ZonaAdmin extends Zona {
+  trabajadores_asignados: number;
+  solicitudes_abiertas: number;
+}
+
+export interface TrabajadorCobertura {
+  id: string;
+  nombre_completo: string;
+  estado: EstadoTrabajador;
+  nivel_verificacion: number;
+  promedio: number;
+  trabajos_completados: number;
+  especialidades: Especialidad[];
+  distancia: number;
+  motivo: MotivoCobertura;
+}
+
+export interface CoberturaZona {
+  zona: Zona;
+  asignados: number;
+  total_cubren: number;
+  trabajadores: TrabajadorCobertura[];
 }
 
 export interface Solicitud {
@@ -115,6 +142,8 @@ export interface SolicitudDisponible {
   creada_en: string;
   vence_en: string;
   advertir_cliente_conflictivo: boolean;
+  distancia: number | null;
+  fuera_de_zona: boolean;
 }
 
 export interface Oferta {
@@ -126,6 +155,9 @@ export interface Oferta {
   fecha_propuesta: string;
   mensaje: string | null;
   estado: EstadoOferta;
+  fuera_de_zona: boolean;
+  distancia_zona: number | null;
+  justificacion_fuera_zona: string | null;
   creada_en: string;
 }
 
@@ -184,6 +216,8 @@ export interface TrabajadorPublico {
 export interface TrabajadorMatch extends TrabajadorPublico {
   distancia: number;
 }
+
+export type DecisionRevisionDocumento = 'APROBAR' | 'REQUIERE_DATOS';
 
 export interface DocumentoRevision {
   id: string;
@@ -284,6 +318,7 @@ export interface NuevaOferta {
   costo_transporte: number;
   fecha_propuesta: string;
   mensaje?: string;
+  justificacion_fuera_de_zona?: string;
 }
 
 export interface TrabajadorResumenOferta {
@@ -382,6 +417,23 @@ export interface DevolucionPublica {
   estado: EstadoDevolucion;
 }
 
+export interface DevolucionConSaldo extends DevolucionPublica {
+  monto_original: number;
+  total_devuelto: number;
+  saldo_disponible: number;
+}
+
+export interface PagoConSaldo {
+  pago_id: string;
+  solicitud_id: string;
+  cliente_id: string;
+  estado_qr: EstadoQr;
+  monto_original: number;
+  total_devuelto: number;
+  saldo_disponible: number;
+  creada_en: string | null;
+}
+
 export interface ResolucionPrecio {
   precio: Precio;
   pago: Pago | null;
@@ -457,6 +509,10 @@ export interface SuspensionRegistrada extends SuspensionPublica {
   activa: boolean;
 }
 
+export type EstadoClienteConflictivo = 'POTENCIAL' | 'CONFIRMADO' | 'DESESTIMADO';
+
+export type DecisionConflicto = 'CONFIRMAR' | 'DESESTIMAR';
+
 export interface ClienteConflictivoPublico {
   id: string;
   cliente_id: string;
@@ -464,6 +520,76 @@ export interface ClienteConflictivoPublico {
   motivo: string;
   fecha_registro: string;
   advertir: boolean;
+  estado: EstadoClienteConflictivo;
+  reportes_comprobados: number;
+  reportes_pendientes: number;
+  reclamos_totales: number;
+  reclamos_rechazados: number;
+  cancelaciones: number;
+  periodo_dias: number;
+  actualizado_en: string;
+}
+
+export interface IndicadoresConflictoPublicos {
+  reclamos_totales: number;
+  reclamos_rechazados: number;
+  cancelaciones: number;
+  reportes_comprobados: number;
+  reportes_pendientes: number;
+  periodo_dias: number;
+}
+
+export interface ReclamoEvidencia {
+  id: string;
+  solicitud_id: string;
+  fecha: string;
+  estado: EstadoReclamo;
+  motivo: string;
+}
+
+export interface CancelacionEvidencia {
+  solicitud_id: string;
+  fecha: string;
+}
+
+export interface ResolucionConflictoPublica {
+  id: string;
+  conflictivo_id: string;
+  cliente_id: string;
+  supervisor_id: string;
+  decision: DecisionConflicto;
+  justificacion: string;
+  indicadores: Record<string, unknown>;
+  fecha: string;
+}
+
+export interface DetalleConflictoPublico {
+  cliente_id: string;
+  estado: EstadoClienteConflictivo;
+  indicadores: IndicadoresConflictoPublicos;
+  motivos: string[];
+  reclamos: ReclamoEvidencia[];
+  cancelaciones: CancelacionEvidencia[];
+  resoluciones: ResolucionConflictoPublica[];
+}
+
+export interface ResumenDeteccion {
+  omitido: boolean;
+  evaluados: number;
+  potenciales: number;
+  actualizados: number;
+  reabiertos: number;
+}
+
+export interface ClienteConflictivoConfiguracion {
+  deteccion_activa: boolean;
+  periodo_dias: number;
+  min_reclamos_rechazados: number;
+  min_cancelaciones: number;
+  min_reportes: number;
+  min_reclamos_totales: number;
+  actualizado_en: string;
+  actualizado_por: string | null;
 }
 
 export interface ResolucionReclamo {
@@ -581,4 +707,43 @@ export interface SupervisorCreado {
 export interface EliminacionCuentaResponse {
   anonimizado: boolean;
   ya_anonimizado: boolean;
+}
+
+export type EstadoAlerta = 'ACTIVA' | 'RESUELTA';
+
+export interface ConfiguracionAlertaSinOfertas {
+  minutos_sin_ofertas: number;
+  horas_equivalentes: number;
+  actualizada_en: string | null;
+  actualizado_por: string | null;
+}
+
+export interface AlertaSinOfertas {
+  id: string;
+  solicitud_id: string;
+  estado: EstadoAlerta;
+  minutos_configurados: number;
+  creada_en: string;
+  vence_en_original: string;
+  vence_en_actual: string;
+  estado_solicitud: EstadoSolicitud;
+  especialidad: Especialidad;
+  tipo_problema: string;
+  descripcion: string;
+  zona: Zona | null;
+  cliente_id: string;
+  minutos_en_espera: number;
+}
+
+export interface ListadoAlertasSinOfertas {
+  minutos_sin_ofertas: number;
+  total: number;
+  alertas: AlertaSinOfertas[];
+}
+
+export interface ResultadoAmpliacionPlazo {
+  solicitud: Solicitud;
+  alertas_resueltas: number;
+  vence_en_anterior: string;
+  vence_en_nueva: string;
 }
