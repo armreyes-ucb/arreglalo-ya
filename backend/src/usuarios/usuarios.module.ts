@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module.js';
+import { StorageModule } from '../storage/storage.module.js';
 import { CuentaBancaria } from '../entities/cuenta-bancaria.entity.js';
 import { Devolucion } from '../entities/devolucion.entity.js';
 import { Documento } from '../entities/documento.entity.js';
@@ -30,6 +31,7 @@ import { UsuariosService } from './usuarios.service.js';
       Reclamo,
     ]),
     AuthModule,
+    StorageModule,
   ],
   controllers: [UsuariosController],
   providers: [UsuariosService, DocumentStorageService],
