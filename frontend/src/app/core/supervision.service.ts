@@ -7,6 +7,9 @@ import type {
   ClienteConflictivoPublico,
   DevolucionConSaldo,
   PagoConSaldo,
+  DevolucionPublica,
+  ListadoAlertasSinOfertas,
+  ResultadoAmpliacionPlazo,
 } from './models';
 
 export interface AplicarSuspensionPayload {
@@ -85,6 +88,21 @@ export class SupervisionService {
   registrarDevolucion(payload: RegistrarDevolucionPayload): Promise<DevolucionConSaldo> {
     return firstValueFrom(
       this.http.post<DevolucionConSaldo>(`${API_URL}/supervision/devoluciones`, payload),
+    );
+  }
+
+  listarAlertasSinOfertas(): Promise<ListadoAlertasSinOfertas> {
+    return firstValueFrom(
+      this.http.get<ListadoAlertasSinOfertas>(`${API_URL}/supervision/alertas-sin-ofertas`),
+    );
+  }
+
+  ampliarPlazo(solicitudId: string, nuevaFecha: string): Promise<ResultadoAmpliacionPlazo> {
+    return firstValueFrom(
+      this.http.post<ResultadoAmpliacionPlazo>(
+        `${API_URL}/supervision/alertas-sin-ofertas/${solicitudId}/ampliar-plazo`,
+        { nueva_fecha: nuevaFecha },
+      ),
     );
   }
 }
