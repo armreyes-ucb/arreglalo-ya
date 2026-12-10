@@ -23,7 +23,7 @@ Vercel  ── HTTPS ──►  Render /health  ── SSL ──►  Neon
 | Render (API NestJS) | **Desplegado** | <https://arreglalo-ya-api-n3ct.onrender.com/health> → HTTP 200, `status=ok`, `checks.database=up`. Plan free (puede dormir). |
 | Cloudinary | **Validado en producción** | `POST /uploads/imagen` con una sesión real devolvió una URL `res.cloudinary.com/yldmotiu/...` y la imagen respondió HTTP 200. |
 | Smoke de los 4 roles | **OK** | Ver [`evidencias/smoke-produccion.txt`](evidencias/smoke-produccion.txt). |
-| Vercel (frontend) | Pendiente de habilitar el token de la cuenta | El token actual no tiene permiso para crear proyectos; falta un token con acceso completo a la cuenta. |
+| Vercel (frontend) | **Desplegado** | <https://arreglalo-ya.vercel.app> sirve el frontend Angular; login de supervisor y `/supervisor/alertas-sin-ofertas` con datos reales de Neon. Captura [C-17](evidencias/c17-produccion-vercel.jpeg). |
 
 La rama desplegada en Render es `feature/luis-claros-deploy-storage`. Cuando el
 PR #11 se fusione a `main`, cambiar la rama del servicio a `main` en el panel de
@@ -144,6 +144,19 @@ curl -i https://<servicio>.onrender.com/health
 7. En Render, actualizar `CORS_ORIGIN` con el dominio final de Vercel
    (por ejemplo `https://arreglalo-ya.vercel.app`). HTTPS lo terminan Vercel y
    Render; no se guardan certificados en el repositorio.
+
+**Estado:** desplegado en <https://arreglalo-ya.vercel.app> (proyecto
+`arreglalo-ya`, dominio automático `arreglalo-ya.vercel.app`). El frontend
+compilado apunta a `https://arreglalo-ya-api-n3ct.onrender.com` mediante
+`environment.prod.ts`. En Render, `CORS_ORIGIN` quedó con el dominio de Vercel y
+se verificó el preflight: `OPTIONS /auth/login` responde `204` con
+`access-control-allow-origin: https://arreglalo-ya.vercel.app`.
+
+![C-17 Frontend en producción](evidencias/c17-produccion-vercel.jpeg)
+
+*C-17 · Frontend en producción:* sesión de supervisor iniciada en Vercel y
+`/supervisor/alertas-sin-ofertas` mostrando la alerta real de Neon (1 activa,
+1471 minutos de espera) servida por la API de Render.
 
 ---
 
@@ -287,8 +300,9 @@ producción.
 | E2E backend | `npm run test:e2e` → 25/25 (5 archivos). |
 | Unitarias frontend | `CI=true npm test` → 59/59 (16 archivos). |
 | Base local | `npm run db:deploy` → usuarios=4, zonas=3, solicitudes=3 y migración de cobertura aplicada. |
-| Health producción | `curl https://<servicio>.onrender.com/health`. |
-| Smoke 4 roles | salida de `npm run smoke:deploy`. |
+| Health producción | `curl https://arreglalo-ya-api-n3ct.onrender.com/health` → HTTP 200, `status=ok`, `database=up`. |
+| Smoke 4 roles | salida de `SMOKE_BASE_URL=https://arreglalo-ya-api-n3ct.onrender.com npm run smoke:deploy`. |
+| Frontend producción | <https://arreglalo-ya.vercel.app> → login de supervisor y alertas con datos de Neon ([C-17](evidencias/c17-produccion-vercel.jpeg)). |
 | Capturas | paneles de cliente, trabajador, supervisor y superadmin + `/health`. |
 
 > Si el PR se abre antes de contar con las credenciales de Vercel, Render,
