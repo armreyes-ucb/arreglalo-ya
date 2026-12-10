@@ -7,6 +7,7 @@ import { Calificacion } from '../entities/calificacion.entity.js';
 import { ClienteConflictivoResolucion } from '../entities/cliente-conflictivo-resolucion.entity.js';
 import { ClienteConflictivo } from '../entities/cliente-conflictivo.entity.js';
 import { Devolucion } from '../entities/devolucion.entity.js';
+import { Pago } from '../entities/pago.entity.js';
 import { PerfilTrabajador } from '../entities/perfil-trabajador.entity.js';
 import { Reclamo } from '../entities/reclamo.entity.js';
 import { Solicitud } from '../entities/solicitud.entity.js';
@@ -34,6 +35,7 @@ import { SuspensionesService } from './suspensiones.service.js';
       ClienteConflictivo,
       ClienteConflictivoResolucion,
       Devolucion,
+      Pago,
       Solicitud,
       PerfilTrabajador,
       Usuario,
