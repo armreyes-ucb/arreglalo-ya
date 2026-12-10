@@ -16,16 +16,42 @@ function requerido(nombre: string): string {
 }
 
 /**
+ * Neon y otros Postgres administrados entregan una unica cadena
+ * `DATABASE_URL` con SSL obligatorio. Se mantiene el modo local por
+ * variables sueltas (`DB_HOST`, `DB_PORT`, ...) para no romper el flujo
+ * de desarrollo.
+ */
+const databaseUrl = process.env.DATABASE_URL;
+const host = process.env.DB_HOST ?? '';
+const sslSolicitado =
+  process.env.DB_SSL?.toLowerCase() === 'true' ||
+  host.includes('neon.tech') ||
+  (databaseUrl?.includes('sslmode=require') ?? false);
+const ssl = sslSolicitado
+  ? {
+      rejectUnauthorized:
+        process.env.DB_SSL_REJECT_UNAUTHORIZED?.toLowerCase() !== 'false',
+    }
+  : false;
+
+const conexion = databaseUrl
+  ? { url: databaseUrl }
+  : {
+      host: requerido('DB_HOST'),
+      port: Number(requerido('DB_PORT')),
+      username: requerido('DB_USERNAME'),
+      password: requerido('DB_PASSWORD'),
+      database: requerido('DB_DATABASE'),
+    };
+
+/**
  * DataSource exclusivo para migraciones versionadas.
  * No se registra en AppModule ni habilita `synchronize`.
  */
 export const dataSource = new DataSource({
   type: 'postgres',
-  host: requerido('DB_HOST'),
-  port: Number(requerido('DB_PORT')),
-  username: requerido('DB_USERNAME'),
-  password: requerido('DB_PASSWORD'),
-  database: requerido('DB_DATABASE'),
+  ...conexion,
+  ssl,
   // Las migraciones son SQL puro; no se necesita metadata de entidades.
   entities: [],
   migrations: [CoberturaGeografica1795747200000],

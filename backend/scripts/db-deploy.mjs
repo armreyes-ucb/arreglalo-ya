@@ -3,7 +3,10 @@
  * db:deploy - prepara una base administrada (Neon) sin destruir datos.
  *
  * - Si la base esta vacia (no existe public.usuario), aplica db/schema.sql.
- * - Aplica en orden las migraciones numeradas de db/migrations/.
+ * - Aplica los scripts versionados que complementan el esquema base:
+ *   conflictivos, alertas sin ofertas y devoluciones parciales.
+ * - Aplica las migraciones versionadas de Postgres (db/migrations/*.sql).
+ * - Aplica la migracion TypeORM de cobertura geografica (compilada).
  * - Carga db/seed.sql solo si la base no tiene usuarios (o si SEED_DEMO=true).
  *
  * Uso:
@@ -13,6 +16,7 @@
  * No subas DATABASE_URL al repositorio: debe venir de las variables del
  * hosting (Render) o de tu terminal.
  */
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,6 +64,26 @@ const config = databaseUrl
         : false,
     };
 
+/**
+ * Scripts idempotentes que el `db/schema.sql` base no incluye. Se aplican
+ * siempre (tanto en una base nueva como existente) porque todos usan
+ * `IF NOT EXISTS` / `IF EXISTS`.
+ */
+const scriptsEsquema = [
+  {
+    ruta: join(raizBackend, 'database', '2026-11-clientes-conflictivos.sql'),
+    etiqueta: 'backend/database/2026-11-clientes-conflictivos.sql',
+  },
+  {
+    ruta: join(raizBackend, 'database', 'alertas-sin-ofertas.sql'),
+    etiqueta: 'backend/database/alertas-sin-ofertas.sql',
+  },
+  {
+    ruta: join(raizBackend, 'sql', 'devoluciones-parciales.sql'),
+    etiqueta: 'backend/sql/devoluciones-parciales.sql',
+  },
+];
+
 function ejecutarSql(client, ruta, etiqueta) {
   if (!existsSync(ruta)) {
     throw new Error(`No se encontro ${etiqueta}: ${ruta}`);
@@ -67,6 +91,39 @@ function ejecutarSql(client, ruta, etiqueta) {
   const sql = readFileSync(ruta, 'utf8');
   process.stdout.write(`  -> ${etiqueta}... `);
   return client.query(sql).then(() => console.log('ok'));
+}
+
+/**
+ * Aplica la migracion TypeORM de cobertura geografica usando el DataSource
+ * compilado. Si no existe `dist/`, compila el backend primero para que un
+ * unico `npm run db:deploy` deje la base lista.
+ */
+function aplicarMigracionTypeOrm() {
+  const distMigrate = join(raizBackend, 'dist', 'database', 'migrate.js');
+
+  if (!existsSync(distMigrate)) {
+    console.log('  -> dist/ no existe: compilando backend...');
+    const build = spawnSync('npm run build', {
+      cwd: raizBackend,
+      stdio: 'inherit',
+      shell: true,
+      env: process.env,
+    });
+    if (build.status !== 0) {
+      throw new Error('No se pudo compilar el backend para las migraciones');
+    }
+  }
+
+  process.stdout.write('  -> migracion TypeORM (cobertura)... ');
+  const migracion = spawnSync(process.execPath, [distMigrate], {
+    cwd: raizBackend,
+    stdio: 'inherit',
+    env: process.env,
+  });
+  if (migracion.status !== 0) {
+    throw new Error('Fallo la migracion TypeORM de cobertura geografica');
+  }
+  console.log('ok');
 }
 
 async function main() {
@@ -88,6 +145,10 @@ async function main() {
       console.log('Esquema existente: no se vuelve a aplicar schema.sql.');
     }
 
+    for (const script of scriptsEsquema) {
+      await ejecutarSql(client, script.ruta, script.etiqueta);
+    }
+
     const dirMigraciones = join(raizRepo, 'db', 'migrations');
     const migraciones = existsSync(dirMigraciones)
       ? readdirSync(dirMigraciones)
@@ -95,7 +156,7 @@ async function main() {
           .sort()
       : [];
     if (migraciones.length === 0) {
-      console.log('  -> migraciones: no hay archivos pendientes.');
+      console.log('  -> migraciones SQL: no hay archivos pendientes.');
     }
     for (const migracion of migraciones) {
       await ejecutarSql(
@@ -104,6 +165,8 @@ async function main() {
         `db/migrations/${migracion}`,
       );
     }
+
+    aplicarMigracionTypeOrm();
 
     const { rows: conteo } = await client.query(
       'SELECT COUNT(*)::int AS usuarios FROM public.usuario',
