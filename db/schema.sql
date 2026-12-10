@@ -8,8 +8,8 @@
 -- o, desde backend/:
 --   npm run db:setup
 --
--- El bloque de limpieza hace que el script sea re-ejecutable. No borra otras
--- tablas ajenas al proyecto.
+-- El bloque de limpieza elimina y recrea las tablas del proyecto para que el
+-- script sea re-ejecutable; no toca tablas ajenas a Arréglalo Ya.
 -- ============================================================================
 
 BEGIN;

@@ -8,8 +8,9 @@
  *
  * Lee la configuración de `backend/.env` (DB_HOST, DB_PORT, DB_USERNAME,
  * DB_PASSWORD, DB_DATABASE). Si no hay `.env`, usa los valores por defecto de
- * desarrollo. Es idempotente: schema.sql limpia solo las tablas del proyecto y
- * seed.sql usa ON CONFLICT, así que puede ejecutarse varias veces.
+ * desarrollo. Deja siempre el mismo estado demo, pero ojo: `db/schema.sql`
+ * elimina y recrea las tablas del proyecto, así que no lo ejecutes sobre una
+ * base con datos que quieras conservar.
  */
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';

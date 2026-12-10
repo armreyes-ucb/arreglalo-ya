@@ -90,7 +90,9 @@ npm ci
    - aplica `db/schema.sql` (16 tablas, tipos, PK, FK, índices),
    - aplica `db/seed.sql` (4 cuentas demo, zonas y datos de los e2e).
 
-   Es **idempotente**: puedes volver a ejecutarlo y deja el mismo estado.
+   Es **repetible**: deja siempre el mismo estado demo. **Atención:**
+   `schema.sql` elimina y recrea las tablas del proyecto, así que no ejecutes
+   `db:setup` sobre una base con datos que quieras conservar.
 
 ### Opción B — Manual con `psql`
 
