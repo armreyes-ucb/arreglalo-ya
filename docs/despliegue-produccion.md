@@ -152,6 +152,12 @@ compilado apunta a `https://arreglalo-ya-api-n3ct.onrender.com` mediante
 se verificó el preflight: `OPTIONS /auth/login` responde `204` con
 `access-control-allow-origin: https://arreglalo-ya.vercel.app`.
 
+El despliegue actual se hizo con `vercel deploy --prod` desde `frontend/`. La
+cuenta de Vercel todavía no tiene conectado GitHub (exige un *Login Connection*),
+así que los siguientes despliegues se hacen con el mismo comando o conectando el
+repositorio desde el panel; `frontend/vercel.json` ya contiene la configuración
+de build y las rutas SPA.
+
 ![C-17 Frontend en producción](evidencias/c17-produccion-vercel.jpeg)
 
 *C-17 · Frontend en producción:* sesión de supervisor iniciada en Vercel y
