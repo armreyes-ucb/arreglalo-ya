@@ -11,6 +11,8 @@ import type {
   ResumenDeteccion,
   EstadoClienteConflictivo,
   DecisionConflicto,
+  ListadoAlertasSinOfertas,
+  ResultadoAmpliacionPlazo,
 } from './models';
 
 export interface AplicarSuspensionPayload {
@@ -118,6 +120,21 @@ export class SupervisionService {
   listarDevoluciones(): Promise<DevolucionPublica[]> {
     return firstValueFrom(
       this.http.get<DevolucionPublica[]>(`${API_URL}/supervision/devoluciones`),
+    );
+  }
+
+  listarAlertasSinOfertas(): Promise<ListadoAlertasSinOfertas> {
+    return firstValueFrom(
+      this.http.get<ListadoAlertasSinOfertas>(`${API_URL}/supervision/alertas-sin-ofertas`),
+    );
+  }
+
+  ampliarPlazo(solicitudId: string, nuevaFecha: string): Promise<ResultadoAmpliacionPlazo> {
+    return firstValueFrom(
+      this.http.post<ResultadoAmpliacionPlazo>(
+        `${API_URL}/supervision/alertas-sin-ofertas/${solicitudId}/ampliar-plazo`,
+        { nueva_fecha: nuevaFecha },
+      ),
     );
   }
 }
