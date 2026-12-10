@@ -35,13 +35,24 @@ Vercel  ── HTTPS ──►  Render /health  ── SSL ──►  Neon
 
    `db:deploy`:
    - aplica `db/schema.sql` solo si `public.usuario` no existe;
+   - aplica los scripts idempotentes que complementan el esquema base:
+     `backend/database/2026-11-clientes-conflictivos.sql`,
+     `backend/database/alertas-sin-ofertas.sql` y
+     `backend/sql/devoluciones-parciales.sql`;
    - aplica en orden `db/migrations/NNN-*.sql`;
+   - aplica la migración TypeORM `1795747200000-CoberturaGeografica`. Si
+     `backend/dist/` no existe, compila el backend automáticamente antes de
+     ejecutarla;
    - carga `db/seed.sql` solo si la base no tiene usuarios o si
      `SEED_DEMO=true`.
 
-   **Coordinación:** las migraciones son responsabilidad de Adrián Méndez. Si se
-   agrega una migración nueva, debe entrar en `db/migrations/` antes de ejecutar
-   este comando. No se debe ejecutar `db:setup` (destructivo) sobre Neon.
+   El comando es idempotente: se puede repetir sobre la misma base sin duplicar
+   filas ni recrear la configuración.
+
+   **Coordinación:** las migraciones SQL de `db/migrations/` son
+   responsabilidad de Adrián Méndez. La migración TypeORM de cobertura vive en
+   `backend/src/database/migrations/` y se versiona con el código. No se debe
+   ejecutar `db:setup` (destructivo) sobre Neon.
 
 4. Verificar: los 4 usuarios demo existen y `GET /health` reporta
    `checks.database=up`.
@@ -159,6 +170,24 @@ Para una demostración con datos demo en una base vacía, `db:deploy` carga el
 seed automáticamente. Si la base ya tiene usuarios reales, el seed se omite
 salvo `SEED_DEMO=true`.
 
+Orden real que ejecuta el script sobre una base nueva:
+
+1. `db/schema.sql` (esquema base).
+2. `backend/database/2026-11-clientes-conflictivos.sql`.
+3. `backend/database/alertas-sin-ofertas.sql`.
+4. `backend/sql/devoluciones-parciales.sql`.
+5. `db/migrations/NNN-*.sql` (Postgres).
+6. Migración TypeORM `CoberturaGeografica1795747200000` (registrada en la
+   tabla `migrations` de TypeORM).
+7. `db/seed.sql` si la base no tiene usuarios.
+
+Si se necesita revertir la migración de cobertura:
+
+```bash
+cd backend
+DATABASE_URL="..." npm run migration:revert
+```
+
 ---
 
 ## 6. Smoke test desde la URL pública
@@ -239,9 +268,10 @@ producción.
 |---|---|
 | Build backend | `cd backend && npm run build` → `dist/main.js`. |
 | Build frontend | `cd frontend && npm run build` → `dist/frontend/browser`. |
-| Unitarias backend | `npm test` → 286/286. |
-| E2E backend | `npm run test:e2e` → 25/25. |
-| Unitarias frontend | `CI=true npm test` → 42/42. |
+| Unitarias backend | `npm test` → 370/370 (46 archivos). |
+| E2E backend | `npm run test:e2e` → 25/25 (5 archivos). |
+| Unitarias frontend | `CI=true npm test` → 59/59 (16 archivos). |
+| Base local | `npm run db:deploy` → usuarios=4, zonas=3, solicitudes=3 y migración de cobertura aplicada. |
 | Health producción | `curl https://<servicio>.onrender.com/health`. |
 | Smoke 4 roles | salida de `npm run smoke:deploy`. |
 | Capturas | paneles de cliente, trabajador, supervisor y superadmin + `/health`. |
