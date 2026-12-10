@@ -15,6 +15,21 @@ Vercel  ── HTTPS ──►  Render /health  ── SSL ──►  Neon
   └── rewrite SPA /(.*) → /index.html
 ```
 
+## 0. Estado del despliegue (10/12/2026)
+
+| Componente | Estado | Evidencia |
+|---|---|---|
+| Neon (PostgreSQL 18 + SSL) | **Desplegado** | `db:deploy` aplicado: `usuarios=4`, `zonas=3`, `solicitudes=3` y migración `CoberturaGeografica1795747200000`. |
+| Render (API NestJS) | **Desplegado** | <https://arreglalo-ya-api-n3ct.onrender.com/health> → HTTP 200, `status=ok`, `checks.database=up`. Plan free (puede dormir). |
+| Cloudinary | **Validado en producción** | `POST /uploads/imagen` con una sesión real devolvió una URL `res.cloudinary.com/yldmotiu/...` y la imagen respondió HTTP 200. |
+| Smoke de los 4 roles | **OK** | Ver [`evidencias/smoke-produccion.txt`](evidencias/smoke-produccion.txt). |
+| Vercel (frontend) | Pendiente de habilitar el token de la cuenta | El token actual no tiene permiso para crear proyectos; falta un token con acceso completo a la cuenta. |
+
+La rama desplegada en Render es `feature/luis-claros-deploy-storage`. Cuando el
+PR #11 se fusione a `main`, cambiar la rama del servicio a `main` en el panel de
+Render (o volver a crear el servicio desde `render.yaml`) para que los
+despliegues automáticos sigan el tronco principal.
+
 ---
 
 ## 1. Base de datos en Neon (SSL)
@@ -194,7 +209,7 @@ DATABASE_URL="..." npm run migration:revert
 
 ```bash
 cd backend
-SMOKE_BASE_URL=https://<servicio>.onrender.com npm run smoke:deploy
+SMOKE_BASE_URL=https://arreglalo-ya-api-n3ct.onrender.com npm run smoke:deploy
 ```
 
 El script comprueba:
