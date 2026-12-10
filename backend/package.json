@@ -22,7 +22,9 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:setup": "node scripts/db-setup.mjs",
     "db:deploy": "node scripts/db-deploy.mjs",
-    "smoke:deploy": "node scripts/smoke-deploy.mjs"
+    "smoke:deploy": "node scripts/smoke-deploy.mjs",
+    "migration:run": "npm run build && node dist/database/migrate.js",
+    "migration:revert": "npm run build && node dist/database/revert.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
