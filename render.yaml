@@ -1,0 +1,47 @@
+# Render Blueprint para el backend NestJS.
+# Los secretos NO se guardan aqui: se cargan en el panel de Render (sync: false)
+# o los genera Render al desplegar (generateValue: true).
+services:
+  - type: web
+    name: arreglalo-ya-api
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: node dist/main.js
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: CUENTA_BANCARIA_KEY
+        generateValue: true
+      - key: OTP_MOSTRAR_CODIGO
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      - key: DB_SSL_REJECT_UNAUTHORIZED
+        value: "true"
+      - key: CORS_ORIGIN
+        sync: false
+      - key: STORAGE_DRIVER
+        value: cloudinary
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_IMAGENES_FOLDER
+        value: arreglalo-ya/imagenes
+      - key: CLOUDINARY_DOCUMENTOS_FOLDER
+        value: arreglalo-ya/documentos
