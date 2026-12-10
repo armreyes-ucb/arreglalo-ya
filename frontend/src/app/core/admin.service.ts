@@ -15,6 +15,7 @@ import type {
   ReporteDevoluciones,
   ReporteReclamos,
   SupervisorCreado,
+  ClienteConflictivoConfiguracion,
   ConfiguracionAlertaSinOfertas,
 } from './models';
 
@@ -121,6 +122,25 @@ export class AdminService {
   ): Promise<ConfiguracionPlataforma> {
     return firstValueFrom(
       this.http.put<ConfiguracionPlataforma>(`${API_URL}/admin/configuracion`, payload),
+    );
+  }
+
+  obtenerConfiguracionConflictivos(): Promise<ClienteConflictivoConfiguracion> {
+    return firstValueFrom(
+      this.http.get<ClienteConflictivoConfiguracion>(
+        `${API_URL}/admin/configuracion/clientes-conflictivos`,
+      ),
+    );
+  }
+
+  actualizarConfiguracionConflictivos(
+    payload: Partial<ClienteConflictivoConfiguracion>,
+  ): Promise<ClienteConflictivoConfiguracion> {
+    return firstValueFrom(
+      this.http.put<ClienteConflictivoConfiguracion>(
+        `${API_URL}/admin/configuracion/clientes-conflictivos`,
+        payload,
+      ),
     );
   }
 
