@@ -1,0 +1,251 @@
+# Despliegue en producción
+
+Arquitectura: **Vercel** (frontend Angular) → **Render** (API NestJS) →
+**Neon** (PostgreSQL con SSL) y **Cloudinary** (archivos). Los secretos viven
+solo en las variables de entorno del hosting; el repositorio únicamente
+versiona `.env.example` y `render.yaml` con placeholders.
+
+```
+Usuario
+  │ HTTPS
+  ▼
+Vercel  ── HTTPS ──►  Render /health  ── SSL ──►  Neon
+  │                        │
+  │                        └── API Cloudinary (documentos privados)
+  └── rewrite SPA /(.*) → /index.html
+```
+
+---
+
+## 1. Base de datos en Neon (SSL)
+
+1. Crear un proyecto en <https://neon.tech> y copiar la cadena de conexión
+   (`postgresql://usuario:password@ep-xxxx.region.aws.neon.tech/db?sslmode=require`).
+2. Configurar en Render:
+   - `DATABASE_URL` = cadena de Neon (secreto, `sync: false`).
+   - `DB_SSL=true`.
+   - `DB_SSL_REJECT_UNAUTHORIZED=true` (Neon encadena a una CA de confianza;
+     usar `false` solo si el proveedor lo exige).
+3. Aplicar esquema, migraciones y seed **sin destruir datos**:
+
+   ```bash
+   cd backend
+   DATABASE_URL="postgresql://...neon.tech/...?sslmode=require" npm run db:deploy
+   ```
+
+   `db:deploy`:
+   - aplica `db/schema.sql` solo si `public.usuario` no existe;
+   - aplica en orden `db/migrations/NNN-*.sql`;
+   - carga `db/seed.sql` solo si la base no tiene usuarios o si
+     `SEED_DEMO=true`.
+
+   **Coordinación:** las migraciones son responsabilidad de Adrián Méndez. Si se
+   agrega una migración nueva, debe entrar en `db/migrations/` antes de ejecutar
+   este comando. No se debe ejecutar `db:setup` (destructivo) sobre Neon.
+
+4. Verificar: los 4 usuarios demo existen y `GET /health` reporta
+   `checks.database=up`.
+
+---
+
+## 2. Backend en Render
+
+El archivo [`render.yaml`](../render.yaml) define el Blueprint:
+
+| Campo | Valor |
+|---|---|
+| Root directory | `backend` |
+| Build command | `npm ci && npm run build` |
+| Start command | `node dist/main.js` |
+| Health check | `/health` |
+| Plan | free |
+
+Variables que se configuran en el panel de Render:
+
+| Variable | Origen | Nota |
+|---|---|---|
+| `NODE_ENV` | Blueprint | `production`. |
+| `DATABASE_URL` | Neon | Secreto (`sync: false`). |
+| `DB_SSL` | Blueprint | `true`. |
+| `DB_SSL_REJECT_UNAUTHORIZED` | Blueprint | `true`. |
+| `JWT_SECRET` | Render | `generateValue: true`; mínimo 32 caracteres. |
+| `JWT_EXPIRES_IN` | Blueprint | `7d`. |
+| `CUENTA_BANCARIA_KEY` | Render | `generateValue: true`. |
+| `CORS_ORIGIN` | Panel | Dominio exacto de Vercel, sin barra final. |
+| `STORAGE_DRIVER` | Blueprint | `cloudinary`. |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary | Secreto. |
+| `CLOUDINARY_API_KEY` | Cloudinary | Secreto. |
+| `CLOUDINARY_API_SECRET` | Cloudinary | Secreto. |
+| `OTP_MOSTRAR_CODIGO` | Blueprint | `false`. |
+
+> `main.ts` falla al arrancar en producción si `JWT_SECRET` tiene menos de 32
+> caracteres. También advierte si `CORS_ORIGIN` sigue apuntando a localhost.
+
+Comprobar:
+
+```bash
+curl -i https://<servicio>.onrender.com/health
+# HTTP 200, {"status":"ok",...,"checks":{"database":"up"}}
+```
+
+---
+
+## 3. Frontend en Vercel
+
+1. Importar el repositorio en Vercel y seleccionar **Root Directory**:
+   `frontend`.
+2. Framework preset: **Angular**.
+3. Build command: `npm run build`.
+4. Output directory: `dist/frontend/browser`.
+5. El archivo [`frontend/vercel.json`](../frontend/vercel.json) ya define:
+   - `rewrites` de `/(.*)` a `/index.html` para que funcionen las rutas SPA
+     (`/cliente/...`, `/supervisor/...`, `/admin/...`) al recargar;
+   - el directorio de salida.
+6. Ajustar `frontend/src/environments/environment.prod.ts` con la URL real de
+   Render:
+
+   ```ts
+   export const environment = {
+     production: true,
+     apiUrl: 'https://<servicio>.onrender.com',
+   };
+   ```
+
+   `angular.json` reemplaza `environment.ts` por `environment.prod.ts` en la
+   configuración `production`, por lo que `ng build` usa esa URL y el desarrollo
+   local sigue usando `localhost:3000`.
+
+7. En Render, actualizar `CORS_ORIGIN` con el dominio final de Vercel
+   (por ejemplo `https://arreglalo-ya.vercel.app`). HTTPS lo terminan Vercel y
+   Render; no se guardan certificados en el repositorio.
+
+---
+
+## 4. Cloudinary y documentos privados
+
+1. Crear una cuenta/cloud en <https://cloudinary.com>.
+2. Copiar `Cloud Name`, `API Key` y `API Secret` a Render.
+3. `StorageService` elige el driver con `STORAGE_DRIVER=cloudinary`:
+   - **Imágenes de solicitudes:** se suben como públicas y se devuelve
+     `secure_url`.
+   - **Documentos de verificación:** se suben con `type=private`; la base guarda
+     una clave opaca (`cloudinary://private/...`) y nunca una URL pública.
+4. La descarga sigue pasando por
+   `GET /verificacion/:trabajadorId/documentos/:documentoId/archivo`, que valida
+   JWT/rol y usa una **URL firmada de 300 segundos** para leer el archivo desde
+   Cloudinary. Así el documento no es accesible sin sesión.
+5. En desarrollo se mantiene `STORAGE_DRIVER=local`, con documentos en
+   `backend/storage/private/documentos` (ignorado por `.gitignore`).
+
+Prueba local del contrato sin Cloudinary:
+
+```bash
+cd backend
+npm test -- src/storage
+```
+
+---
+
+## 5. Migraciones y seed en el entorno desplegado
+
+Ya descrito en la sección 1. El comando es idempotente y seguro:
+
+```bash
+cd backend
+DATABASE_URL="..." npm run db:deploy
+```
+
+Para una demostración con datos demo en una base vacía, `db:deploy` carga el
+seed automáticamente. Si la base ya tiene usuarios reales, el seed se omite
+salvo `SEED_DEMO=true`.
+
+---
+
+## 6. Smoke test desde la URL pública
+
+```bash
+cd backend
+SMOKE_BASE_URL=https://<servicio>.onrender.com npm run smoke:deploy
+```
+
+El script comprueba:
+
+1. `GET /health` con base de datos arriba.
+2. Login de las 4 cuentas demo.
+3. Una operación de lectura por rol:
+   - cliente: `GET /solicitudes/mias`;
+   - trabajador: `GET /solicitudes/disponibles`;
+   - supervisor: `GET /verificacion/bandeja`;
+   - superadmin: `GET /admin/reportes`.
+
+La salida no imprime tokens. Guardar la salida como evidencia del PR:
+
+```bash
+npm run smoke:deploy | Tee-Object -FilePath ../docs/evidencias/smoke-produccion.txt
+```
+
+Las capturas del navegador deben mostrar el panel de cada rol y la respuesta de
+`/health`; se adjuntan al PR sin datos sensibles.
+
+---
+
+## 7. Render free se duerme: ping y túnel de respaldo
+
+Antes de la defensa:
+
+```powershell
+# Despierta Render y ejecuta el smoke test de los 4 roles
+.\scripts\predefensa.ps1 -BaseUrl https://<servicio>.onrender.com
+```
+
+Si el servicio no responde o la red bloquea el dominio:
+
+```powershell
+# Requiere cloudflared: winget install Cloudflare.cloudflared
+.\scripts\tunnel.ps1 -Port 3000
+```
+
+El túnel abre una URL `https://xxxx.trycloudflare.com` hacia el backend local.
+Como respaldo de la demo se puede:
+
+1. levantar backend local con `npm run start:dev`;
+2. abrir el túnel;
+3. apuntar temporalmente `environment.prod.ts` a la URL del túnel y redesplegar
+   el frontend, o ejecutar el frontend local con `npm start`.
+
+El túnel es solo para la defensa; no reemplaza la configuración permanente de
+producción.
+
+---
+
+## 8. Secretos y checklist de seguridad
+
+- [x] `.env` y `.env.*` están en `.gitignore`; solo se versiona `.env.example`.
+- [x] `render.yaml` usa `sync: false` para secretos y `generateValue: true` para
+      JWT y clave bancaria.
+- [x] `JWT_SECRET` se valida (≥ 32 caracteres) en producción.
+- [x] CORS se configura con el dominio real de Vercel.
+- [x] HTTPS lo terminan Vercel y Render; la API confía en el proxy para leer
+      `X-Forwarded-*`.
+- [x] Neon se conecta con SSL (`DB_SSL=true`).
+- [x] Los documentos de verificación son privados y se leen con URL firmada.
+- [x] `GET /health` comprueba la base de datos, no solo el proceso.
+
+---
+
+## 9. Evidencias para el PR
+
+| Evidencia | Comando / captura |
+|---|---|
+| Build backend | `cd backend && npm run build` → `dist/main.js`. |
+| Build frontend | `cd frontend && npm run build` → `dist/frontend/browser`. |
+| Unitarias backend | `npm test` → 286/286. |
+| E2E backend | `npm run test:e2e` → 25/25. |
+| Unitarias frontend | `CI=true npm test` → 42/42. |
+| Health producción | `curl https://<servicio>.onrender.com/health`. |
+| Smoke 4 roles | salida de `npm run smoke:deploy`. |
+| Capturas | paneles de cliente, trabajador, supervisor y superadmin + `/health`. |
+
+> Si el PR se abre antes de contar con las credenciales de Vercel, Render,
+> Neon y Cloudinary, los enlaces de producción quedan como placeholder y se
+> completan al ejecutar los pasos de este documento.
