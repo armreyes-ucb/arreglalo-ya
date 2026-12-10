@@ -5,5 +5,5 @@
  */
 export const environment = {
   production: true,
-  apiUrl: 'https://arreglalo-ya-api.onrender.com',
+  apiUrl: 'https://arreglalo-ya-api-n3ct.onrender.com',
 };
