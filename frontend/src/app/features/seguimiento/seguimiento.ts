@@ -37,6 +37,8 @@ const ESTADOS_CANCELABLES: EstadoSolicitud[] = [
   'TERMINADA_TRABAJADOR',
 ];
 
+const ESTADOS_TERMINALES: EstadoSolicitud[] = ['FINALIZADA', 'CANCELADA', 'ANULADA'];
+
 @Component({
   selector: 'app-seguimiento',
   imports: [RouterLink, ReactiveFormsModule, FechaHoraPipe, ImagenUrlPipe, MonedaPipe],
@@ -199,9 +201,7 @@ const ESTADOS_CANCELABLES: EstadoSolicitud[] = [
                         <strong>Transferencia al técnico</strong>
                         <span
                           class="insignia"
-                          [class]="
-                            'insignia ' + claseTonoTransferencia(transferencia.estado)
-                          "
+                          [class]="'insignia ' + claseTonoTransferencia(transferencia.estado)"
                         >
                           {{ etiquetaEstadoTransferencia(transferencia.estado) }}
                         </span>
@@ -263,8 +263,8 @@ const ESTADOS_CANCELABLES: EstadoSolicitud[] = [
                         <div class="alerta alerta--info mt-2">
                           <span>
                             La transferencia está en estado
-                            {{ etiquetaEstadoTransferencia(transferencia.estado) }}.
-                            Se actualizará automáticamente.
+                            {{ etiquetaEstadoTransferencia(transferencia.estado) }}. Se actualizará
+                            automáticamente.
                           </span>
                         </div>
                       }
@@ -323,10 +323,16 @@ const ESTADOS_CANCELABLES: EstadoSolicitud[] = [
                     </p>
                   }
                 } @else if (puedeRegistrarPrecioFinal()) {
-                  <p class="small muted mt-1">
-                    Registra el monto definitivo tras la visita. Viene precargado con el precio
-                    acordado en la oferta; ajústalo solo si cambió.
-                  </p>
+                  <div class="alerta alerta--info mt-1">
+                    <span>
+                      Ingresa el total definitivo que propones después de la visita. El cliente
+                      revisará y aprobará este monto antes de continuar.
+                      @if (detalle.urgente) {
+                        El precio de la oferta ya incluye el recargo urgente del 10 %; no se vuelve
+                        a aplicar.
+                      }
+                    </span>
+                  </div>
                   <form
                     class="formulario mt-2"
                     [formGroup]="formPrecioFinal"
@@ -342,6 +348,11 @@ const ESTADOS_CANCELABLES: EstadoSolicitud[] = [
                         step="0.5"
                         formControlName="monto"
                       />
+                      <p class="small muted mt-1">
+                        Total propuesto: {{ formPrecioFinal.controls.monto.value | moneda }} · Saldo
+                        estimado tras aprobarlo: {{ saldoPrecioFinal() | moneda }}
+                        (descontando el pago inicial ya registrado).
+                      </p>
                     </div>
                     <button
                       type="submit"
@@ -785,6 +796,12 @@ export class Seguimiento implements OnInit {
     monto: [0, [Validators.required, Validators.min(0.5)]],
   });
 
+  protected saldoPrecioFinal(): number {
+    const monto = this.formPrecioFinal.controls.monto.value;
+    const inicial = this.pago()?.pago_inicial_25 ?? 0;
+    return Math.max(0, Math.round((monto - inicial) * 2) / 2);
+  }
+
   protected readonly formIncremento = this.fb.nonNullable.group({
     monto: [0, [Validators.required, Validators.min(0.5)]],
     motivo: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(500)]],
@@ -857,9 +874,10 @@ export class Seguimiento implements OnInit {
       !this.pago()?.saldo_75_confirmado_trabajador,
   );
 
-  protected readonly puedeCancelar = computed(() =>
-    ESTADOS_CANCELABLES.includes((this.solicitud()?.estado ?? '') as EstadoSolicitud),
-  );
+  protected readonly puedeCancelar = computed(() => {
+    const estado = this.solicitud()?.estado;
+    return !!estado && ESTADOS_CANCELABLES.includes(estado) && !ESTADOS_TERMINALES.includes(estado);
+  });
 
   constructor() {
     this.destroyRef.onDestroy(() => this.detenerPolling());

@@ -100,6 +100,7 @@ describe('Seguimiento', () => {
       precios?: Precio[];
       pago?: Pago | null;
       reporte?: ReportePublico | null;
+      urgente?: boolean;
     } = {},
   ) {
     const {
@@ -108,10 +109,11 @@ describe('Seguimiento', () => {
       precios = [],
       pago = { ...PAGO },
       reporte = null,
+      urgente = false,
     } = opciones;
 
     const solicitudes = {
-      detalle: vi.fn().mockResolvedValue({ ...DETALLE, estado }),
+      detalle: vi.fn().mockResolvedValue({ ...DETALLE, estado, urgente }),
       pago: vi.fn().mockResolvedValue({
         pago: pago ? { ...pago } : null,
         reporte_abierto: reporte,
@@ -189,15 +191,46 @@ describe('Seguimiento', () => {
     };
   }
 
+  it.each(['FINALIZADA', 'CANCELADA', 'ANULADA'] as const)(
+    'oculta cancelar en estado %s',
+    async (estado) => {
+      const { fixture } = await crearComponente({ estado });
+      expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+        'Cancelar solicitud',
+      );
+      fixture.destroy();
+    },
+  );
+
+  it('permite cancelar mientras la solicitud sigue activa, incluso terminada por el trabajador', async () => {
+    const { fixture } = await crearComponente({ estado: 'TERMINADA_TRABAJADOR' });
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Cancelar solicitud');
+    fixture.destroy();
+  });
+
   it('precarga el precio final con el monto acordado para el técnico', async () => {
     const { componente, solicitudes, fixture } = await crearComponente({ rol: 'TRABAJADOR' });
 
     expect(componente.puedeRegistrarPrecioFinal()).toBe(true);
     expect(componente.formPrecioFinal.value.monto).toBe(400);
+    expect(componente.saldoPrecioFinal()).toBe(300);
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('total definitivo');
+    expect(texto).not.toContain('recargo urgente del 10 %');
+    expect(texto).toContain('Saldo estimado tras aprobarlo');
 
     await componente.registrarPrecioFinal();
 
     expect(solicitudes.registrarPrecioFinal).toHaveBeenCalledWith('solicitud-1', { monto: 400 });
+    fixture.destroy();
+  });
+
+  it('explica el recargo urgente solo en solicitudes urgentes', async () => {
+    const { fixture } = await crearComponente({ rol: 'TRABAJADOR', urgente: true });
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    expect(texto).toContain('recargo urgente del 10 %');
+    expect(texto).toContain('no se vuelve a aplicar');
     fixture.destroy();
   });
 
