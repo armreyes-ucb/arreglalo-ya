@@ -657,6 +657,45 @@ describe('SolicitudesService', () => {
     expect(resultado.pago?.saldo_75).toBe(0);
   });
 
+  it('B-01: recalcula comisión y parte del técnico si el precio final cambia', async () => {
+    const solicitud = crearSolicitud({
+      estado: EstadoSolicitud.CONFIRMADA,
+    });
+    const precio = {
+      id: PRECIO_ID,
+      solicitudId: SOLICITUD_ID,
+      tipo: TipoPrecio.FINAL,
+      monto: 500,
+      motivo: null,
+      fotoEvidenciaUrl: null,
+      aprobadoCliente: null,
+      fecha: new Date(),
+    } as Precio;
+    const pago = crearPago();
+    manager.findOne.mockImplementation((entidad) =>
+      Promise.resolve(
+        entidad === Solicitud
+          ? solicitud
+          : entidad === Precio
+            ? precio
+            : entidad === Pago
+              ? pago
+              : null,
+      ),
+    );
+
+    await service.responderPrecioFinal(
+      CLIENTE_ID,
+      SOLICITUD_ID,
+      { aprobado: true } as ResponderPrecioDto,
+    );
+
+    expect(pago.precioTotalAcordado).toBe(500);
+    expect(pago.saldo75).toBe(400);
+    expect(pago.comision5).toBe(25);
+    expect(pago.parteTrabajador20).toBe(75);
+  });
+
   it('CP09: rechazar un incremento anula y devuelve el 25%', async () => {
     const solicitud = crearSolicitud({
       estado: EstadoSolicitud.EN_PROGRESO,

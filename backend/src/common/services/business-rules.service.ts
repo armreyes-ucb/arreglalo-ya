@@ -87,11 +87,15 @@ export class BusinessRulesService {
     };
   }
 
+  /**
+   * El precio final que informa el trabajador es el monto total del trabajo.
+   * En las solicitudes urgentes ese monto ya incluye el recargo del 10 % (se
+   * aplica al publicar y se refleja en la oferta y en el precio acordado), por
+   * lo que aquí no se vuelve a aplicar el factor de urgencia.
+   */
   calcularPrecioFinal(
     precioFinal: number,
     pagoInicial25: number,
-    urgente = false,
-    factorUrgente = 1.1,
   ): ResultadoPrecioFinal {
     if (!Number.isFinite(precioFinal) || precioFinal <= 0) {
       throw new BadRequestException(
@@ -106,15 +110,7 @@ export class BusinessRulesService {
         'El pago inicial no es válido',
       );
     }
-    if (!Number.isFinite(factorUrgente) || factorUrgente < 1) {
-      throw new BadRequestException(
-        'El factor de urgencia no es válido',
-      );
-    }
-
-    const total = this.redondearBs(
-      urgente ? precioFinal * factorUrgente : precioFinal,
-    );
+    const total = this.redondearBs(precioFinal);
     if (total < pagoInicial25) {
       throw new BadRequestException(
         'El precio final no puede ser menor al pago inicial del 25%',

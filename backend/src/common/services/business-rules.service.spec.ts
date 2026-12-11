@@ -64,10 +64,17 @@ describe('BusinessRulesService', () => {
   });
 
   describe('calcularPrecioFinal', () => {
-    it('aplica el 10% urgente y calcula el saldo restante', () => {
-      expect(service.calcularPrecioFinal(500, 110, true)).toEqual({
-        total: 550,
-        saldo75: 440,
+    it('no vuelve a aplicar el recargo urgente: el monto ya es el total', () => {
+      expect(service.calcularPrecioFinal(385, 96.5)).toEqual({
+        total: 385,
+        saldo75: 288.5,
+      });
+    });
+
+    it('redondea el precio final a múltiplos de Bs 0,50', () => {
+      expect(service.calcularPrecioFinal(400.3, 100)).toEqual({
+        total: 400.5,
+        saldo75: 300.5,
       });
     });
 
