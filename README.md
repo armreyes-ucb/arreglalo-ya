@@ -213,13 +213,13 @@ cd ../frontend
 npm test
 ```
 
-Resultados medidos en la validación de este repositorio (base vacía + seed):
+Resultados medidos en la validación de este repositorio (base vacía + seed), 11 de diciembre de 2026:
 
 | Suite | Comando | Resultado |
 |---|---|---|
-| Backend unitarias | `npm test` | **286/286** (39 archivos) |
+| Backend unitarias | `npm test` | **370/370** (46 archivos) |
 | Backend e2e | `npm run test:e2e` | **25/25** (5 archivos) |
-| Frontend unitarias | `CI=true npm test` | **42/42** (13 archivos) |
+| Frontend unitarias | `ng test --watch=false` | **59/59** (16 archivos) |
 | Backend build | `npm run build` | OK (`dist/main.js`) |
 | Frontend build | `npm run build` | OK (`dist/frontend/browser`) |
 
