@@ -43,8 +43,12 @@ arreglalo-ya/
 │   ├── 5.5-modelo-negocio.md
 │   ├── 5.6-requerimientos.md
 │   ├── 5.8-base-datos.md
+│   ├── 5.11-interfaces-funcionalidades.md
+│   ├── despliegue-produccion.md
 │   ├── auditoria-funcionalidad.md
 │   └── matriz-pruebas.md
+├── scripts/            predefensa.ps1 y tunnel.ps1 (respaldo de demo)
+├── render.yaml         Blueprint del backend en Render
 └── README.md
 ```
 
@@ -119,13 +123,18 @@ psql -h localhost -U postgres -d arreglalo_ya_db -f db/seed.sql
 | `DB_USERNAME` | sí | Usuario de PostgreSQL. |
 | `DB_PASSWORD` | sí | Contraseña del usuario. |
 | `DB_DATABASE` | sí | Nombre de la base (`arreglalo_ya_db`). |
-| `JWT_SECRET` | sí | Clave larga y aleatoria para firmar los JWT. |
+| `DATABASE_URL` | producción | Cadena de Neon; tiene prioridad sobre `DB_*`. |
+| `DB_SSL` | producción | `true` para conectar a Neon con SSL. |
+| `DB_SSL_REJECT_UNAUTHORIZED` | no | `true` por defecto; `false` solo si el proveedor lo exige. |
+| `JWT_SECRET` | sí | Clave larga y aleatoria (mínimo 32 caracteres en producción). |
 | `JWT_EXPIRES_IN` | no | Vigencia del token (por defecto `7d`). |
 | `PORT` | no | Puerto del API (por defecto `3000`). |
 | `NODE_ENV` | no | `development` / `demo` / `production`. |
 | `CORS_ORIGIN` | no | Orígenes permitidos, separados por comas. |
 | `OTP_MOSTRAR_CODIGO` | no | Muestra el OTP en desarrollo. Nunca en producción. |
 | `CUENTA_BANCARIA_KEY` | no | Clave AES-256-GCM para cuentas bancarias; si falta se deriva de `JWT_SECRET`. |
+| `STORAGE_DRIVER` | no | `local` (desarrollo) o `cloudinary` (producción). |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | producción | Credenciales de Cloudinary; solo en el hosting. |
 | `UPLOADS_DIR`, `DOCUMENTOS_DIR` | no | Rutas de almacenamiento local. |
 | `CONFIGURACION_ARCHIVO` | no | Archivo JSON de parámetros de plataforma. |
 | `OBSERVE_APP_KEY` / `OBSERVE_APP_SECRET` | no | Telemetría NestJS Observe. |
@@ -208,11 +217,11 @@ Resultados medidos en la validación de este repositorio (base vacía + seed):
 
 | Suite | Comando | Resultado |
 |---|---|---|
-| Backend unitarias | `npm test` | **273/273** (36 archivos) |
+| Backend unitarias | `npm test` | **286/286** (39 archivos) |
 | Backend e2e | `npm run test:e2e` | **25/25** (5 archivos) |
-| Frontend unitarias | `npm test` | **42/42** (13 archivos) |
-| Backend build | `npm run build` | OK |
-| Frontend build | `npm run build` | OK |
+| Frontend unitarias | `CI=true npm test` | **42/42** (13 archivos) |
+| Backend build | `npm run build` | OK (`dist/main.js`) |
+| Frontend build | `npm run build` | OK (`dist/frontend/browser`) |
 
 Los e2e usan las cuentas demo y se pueden sobreescribir sin editar código:
 
@@ -243,8 +252,8 @@ Ver [`db/migrations/README.md`](db/migrations/README.md).
 | El login demo devuelve 401 | La base no tiene el seed o la contraseña es distinta | Reejecuta `npm run db:setup` y usa `Demo-Arr3glo-2026!`. |
 | El login demo devuelve 401 tras varios intentos | Bloqueo temporal por 5 intentos fallidos (15 min) | Espera 15 minutos o reejecuta el seed, que reinicia los contadores. |
 | `uuid-ossp` no se puede crear | El usuario no tiene permisos de extensión | Usa un usuario administrador o instala la extensión una vez como superusuario. |
-| El frontend no conecta | El backend no está en `http://localhost:3000` | Inicia el backend o ajusta `API_URL` en `src/app/core/api.ts`. |
-| `ng test` queda en modo watch | Ejecución interactiva | Usa `npm test -- --watch=false` o define `CI=true`. |
+| El frontend no conecta | El backend no está en la URL configurada | Inicia el backend o revisa `src/environments/environment.ts` / `environment.prod.ts`. |
+| `ng test` queda en modo watch | Ejecución interactiva | Define `CI=true` (por ejemplo `CI=true npm test`). |
 | `npm ci` bloquea scripts de instalación | Política de scripts de npm | Aprueba los paquetes indicados (`bcrypt`, `esbuild`, etc.) con `npm install-scripts approve <paquete>`. |
 
 ---
@@ -254,6 +263,33 @@ Ver [`db/migrations/README.md`](db/migrations/README.md).
 - [5.5 Modelo de negocio](docs/5.5-modelo-negocio.md)
 - [5.6 Requerimientos](docs/5.6-requerimientos.md)
 - [5.8 Base de datos](docs/5.8-base-datos.md)
+- [5.11 Interfaces y funcionalidades](docs/5.11-interfaces-funcionalidades.md)
+- [Despliegue en producción](docs/despliegue-produccion.md)
 - [Auditoría de funcionalidad](docs/auditoria-funcionalidad.md)
 - [Matriz de pruebas](docs/matriz-pruebas.md)
 - [Contribuciones 5.15](docs/5.15-contribuciones.md)
+
+---
+
+## 12. Despliegue en producción
+
+La guía completa está en
+[`docs/despliegue-produccion.md`](docs/despliegue-produccion.md). Resumen:
+
+| Componente | Servicio | Configuración |
+|---|---|---|
+| Frontend | Vercel | Root `frontend`, `vercel.json` con rewrite SPA y `environment.prod.ts`. |
+| Backend | Render | `render.yaml`: build `npm ci && npm run build`, start `node dist/main.js`, health `/health`. |
+| Base de datos | Neon | `DATABASE_URL` + `DB_SSL=true`; migraciones/seed con `npm run db:deploy`. |
+| Archivos | Cloudinary | `STORAGE_DRIVER=cloudinary`; documentos privados con URL firmada. |
+
+Antes de la defensa:
+
+```powershell
+.\scripts\predefensa.ps1 -BaseUrl https://<servicio>.onrender.com
+# Respaldo si Render free está dormido:
+.\scripts\tunnel.ps1 -Port 3000
+```
+
+Los secretos se configuran solo en Vercel/Render; no se versionan. `npm run
+db:deploy` es idempotente y no borra datos existentes.

@@ -345,12 +345,12 @@ export class ConflictivosService {
       .innerJoin(Solicitud, 's', 's.id = h.solicitudId')
       .select('h.solicitudId', 'solicitud_id')
       .addSelect('MAX(h.fechaHora)', 'fecha')
-      .where('h.estado = :cancelada', {
-        cancelada: EstadoSolicitud.CANCELADA,
+      .where('h.estado = :canceladaHistorial', {
+        canceladaHistorial: EstadoSolicitud.CANCELADA,
       })
       .andWhere('h.usuarioId = s.clienteId')
-      .andWhere('s.estado = :cancelada', {
-        cancelada: EstadoSolicitud.CANCELADA,
+      .andWhere('s.estado = :canceladaSolicitud', {
+        canceladaSolicitud: EstadoSolicitud.CANCELADA,
       })
       .andWhere('s.clienteId = :clienteId', { clienteId })
       .andWhere('h.fechaHora >= :desde', { desde })
@@ -584,12 +584,12 @@ export class ConflictivosService {
       .select('s.clienteId', 'cliente_id')
       .addSelect('COUNT(DISTINCT h.solicitudId)', 'cancelaciones')
       .addSelect('MAX(h.fechaHora)', 'ultima')
-      .where('h.estado = :cancelada', {
-        cancelada: EstadoSolicitud.CANCELADA,
+      .where('h.estado = :canceladaHistorial', {
+        canceladaHistorial: EstadoSolicitud.CANCELADA,
       })
       .andWhere('h.usuarioId = s.clienteId')
-      .andWhere('s.estado = :cancelada', {
-        cancelada: EstadoSolicitud.CANCELADA,
+      .andWhere('s.estado = :canceladaSolicitud', {
+        canceladaSolicitud: EstadoSolicitud.CANCELADA,
       })
       .andWhere('h.fechaHora >= :desde', { desde })
       .groupBy('s.clienteId');

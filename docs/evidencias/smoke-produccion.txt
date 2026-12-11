@@ -1,0 +1,9 @@
+Smoke test: https://arreglalo-ya-api-n3ct.onrender.com
+
+[health] HTTP 200 status=ok db=up
+[cliente] login OK, GET /solicitudes/mias -> HTTP 200
+[trabajador] login OK, GET /solicitudes/disponibles -> HTTP 200
+[supervisor] login OK, GET /verificacion/bandeja -> HTTP 200
+[superadmin] login OK, GET /admin/reportes -> HTTP 200
+
+Smoke test OK: 4 roles y 4 operaciones responden.

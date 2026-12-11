@@ -7,6 +7,12 @@
 --
 -- Idempotente: se puede ejecutar más de una vez sin efectos secundarios.
 
+-- El esquema base crea la restriccion como `uq_devolucion_pago_id`; las
+-- bases que ya aplicaron el script anterior pueden tener el nombre
+-- `devolucion_pago_id_key`. Se eliminan ambos por compatibilidad.
+ALTER TABLE devolucion
+  DROP CONSTRAINT IF EXISTS uq_devolucion_pago_id;
+
 ALTER TABLE devolucion
   DROP CONSTRAINT IF EXISTS devolucion_pago_id_key;
 

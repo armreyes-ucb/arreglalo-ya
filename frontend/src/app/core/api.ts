@@ -1,4 +1,6 @@
-export const API_URL = 'http://localhost:3000';
+import { environment } from '../../environments/environment';
+
+export const API_URL = environment.apiUrl;
 
 export function resolverImagen(url: string | null | undefined): string {
   if (!url) {

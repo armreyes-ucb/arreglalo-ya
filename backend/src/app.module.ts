@@ -26,19 +26,43 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
+        const databaseUrl = configService.get<string>('DATABASE_URL');
+        const host = configService.get<string>('DB_HOST') ?? '';
+        const sslSolicitado =
+          configService.get<string>('DB_SSL')?.toLowerCase() === 'true' ||
+          host.includes('neon.tech') ||
+          (databaseUrl?.includes('sslmode=require') ?? false);
+        const ssl = sslSolicitado
+          ? {
+              rejectUnauthorized:
+                configService
+                  .get<string>('DB_SSL_REJECT_UNAUTHORIZED')
+                  ?.toLowerCase() !== 'false',
+            }
+          : false;
+        const base = {
+          type: 'postgres' as const,
+          ssl,
+          autoLoadEntities: true,
+          synchronize: false,
+        };
+
+        // Neon entrega una unica cadena `DATABASE_URL` con SSL obligatorio.
+        if (databaseUrl) {
+          return { ...base, url: databaseUrl };
+        }
+
         const port = Number(configService.getOrThrow<string>('DB_PORT'));
         if (!Number.isInteger(port) || port <= 0) {
           throw new Error('DB_PORT debe ser un número válido');
         }
         return {
-          type: 'postgres' as const,
+          ...base,
           host: configService.getOrThrow<string>('DB_HOST'),
           port,
           username: configService.getOrThrow<string>('DB_USERNAME'),
           password: configService.getOrThrow<string>('DB_PASSWORD'),
           database: configService.getOrThrow<string>('DB_DATABASE'),
-          autoLoadEntities: true,
-          synchronize: false,
         };
       },
     }),

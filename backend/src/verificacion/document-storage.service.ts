@@ -1,22 +1,6 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import {
-  mkdir,
-  readFile,
-  unlink,
-  writeFile,
-} from 'node:fs/promises';
-import { randomUUID } from 'node:crypto';
-import { basename, extname, join } from 'node:path';
+import { Injectable } from '@nestjs/common';
+import { StorageService } from '../storage/storage.service.js';
 import type { ArchivoSubido } from './interfaces/archivo-subido.interface.js';
-
-const PREFIJO_PRIVADO = 'private://documentos/';
-
-const MIME_POR_EXTENSION: Record<string, string> = {
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.png': 'image/png',
-  '.pdf': 'application/pdf',
-};
 
 export interface ArchivoDescargado {
   buffer: Buffer;
@@ -24,61 +8,41 @@ export interface ArchivoDescargado {
   nombre: string;
 }
 
+/**
+ * Documentos de verificacion. La referencia que se guarda en la base de datos
+ * nunca es publica: en local es `private://documentos/<uuid>` y en Cloudinary
+ * es una clave `cloudinary://private/...` que solo se resuelve con una URL
+ * firmada de corta duracion.
+ */
 @Injectable()
 export class DocumentStorageService {
-  private readonly directorio =
-    process.env.DOCUMENTOS_DIR ??
-    join(process.cwd(), 'storage', 'private', 'documentos');
+  constructor(private readonly storage: StorageService) {}
 
   async guardar(archivo: ArchivoSubido): Promise<string> {
-    await mkdir(this.directorio, { recursive: true });
-    const extension = extname(archivo.originalname).toLowerCase();
-    const nombre = `${randomUUID()}${extension}`;
-    await writeFile(join(this.directorio, nombre), archivo.buffer);
-    return `${PREFIJO_PRIVADO}${nombre}`;
+    const resultado = await this.storage.guardar(archivo, {
+      carpeta: 'documentos',
+      privado: true,
+    });
+    return resultado.clave;
   }
 
   async leer(url: string): Promise<ArchivoDescargado> {
-    if (!url.startsWith(PREFIJO_PRIVADO)) {
-      throw new BadRequestException('Documento inválido');
-    }
-    const referencia = url.slice(PREFIJO_PRIVADO.length);
-    const nombre = basename(referencia);
-    if (!nombre || nombre !== referencia) {
-      throw new BadRequestException('Documento inválido');
-    }
-    try {
-      const buffer = await readFile(join(this.directorio, nombre));
-      return {
-        buffer,
-        mime:
-          MIME_POR_EXTENSION[extname(nombre).toLowerCase()] ??
-          'application/octet-stream',
-        nombre,
-      };
-    } catch {
-      throw new BadRequestException('No se pudo leer el documento');
-    }
+    return this.storage.leer(url);
   }
 
   /**
    * Elimina un archivo privado. Devuelve `false` si la referencia no es
-   * válida o si el archivo ya no existe, sin lanzar excepciones.
+   * valida o si el archivo ya no existe, sin lanzar excepciones.
    */
-  async eliminar(url: string): Promise<boolean> {
-    if (!url.startsWith(PREFIJO_PRIVADO)) {
-      return false;
-    }
-    const referencia = url.slice(PREFIJO_PRIVADO.length);
-    const nombre = basename(referencia);
-    if (!nombre || nombre !== referencia) {
-      return false;
-    }
-    try {
-      await unlink(join(this.directorio, nombre));
-      return true;
-    } catch {
-      return false;
-    }
+  eliminar(url: string): Promise<boolean> {
+    return this.storage.eliminar(url);
+  }
+
+  /**
+   * URL firmada de corta duracion. Se usa para descargar el documento desde
+   * Cloudinary sin exponerlo publicamente; en local no aplica (null).
+   */
+  urlFirmada(url: string, expiraSegundos = 300): Promise<string | null> {
+    return this.storage.urlFirmada(url, expiraSegundos);
   }
 }
