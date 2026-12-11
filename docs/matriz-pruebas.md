@@ -5,8 +5,8 @@ Evidencia de ejecución de pruebas del sistema. Complementa las pruebas unitaria
 interfaz en el navegador.
 
 - **Responsable:** Armando Reyes (`armreyes-ucb`)
-- **Base:** `main` @ `8256a4b`
-- **Fecha de ejecución:** 7 de diciembre de 2026
+- **Base:** `main` @ `b8d5cc2`
+- **Fecha de ejecución:** 11 de diciembre de 2026
 - **Entorno:** PostgreSQL local (16 tablas), backend NestJS en `:3000`, frontend Angular en `:4200`
 - **Datos:** usuarios demo cargados (cliente, trabajador, supervisor, superadmin)
 
@@ -14,8 +14,8 @@ interfaz en el navegador.
 
 | Suite | Comando | Archivos | Casos | Resultado |
 |---|---|---|---|---|
-| Unitarias backend | `npm test` | 35 | 256 | ✅ 256/256 |
-| Unitarias frontend | `npm test` | 13 | 41 | ✅ 41/41 |
+| Unitarias backend | `npm test` | 46 | 370 | ✅ 370/370 |
+| Unitarias frontend | `ng test --watch=false` | 16 | 59 | ✅ 59/59 |
 | **Integración e2e (API real)** | `npm run test:e2e` | 5 | 25 | ✅ 25/25 |
 | Funcionales en navegador | manual con Playwright | — | 5 flujos | ✅ con hallazgos documentados |
 
@@ -24,7 +24,7 @@ Salida de la última ejecución e2e:
 ```
 Test Files  5 passed (5)
      Tests  25 passed (25)
-  Duration  12.60s
+  Duration  14.69s
 ```
 
 ## 2. Casos automatizados (CP-01 … CP-24)
@@ -84,13 +84,13 @@ Ejecutados sobre la interfaz real con `http://localhost:4200`, con sesión de ca
 # 2. Backend
 cd backend
 npm ci
-npm run test        # unitarias: 256
+npm run test        # unitarias: 370
 npm run test:e2e    # integración: 25
 
 # 3. Frontend
 cd ../frontend
 npm ci
-npm test            # unitarias: 41
+npm test            # unitarias: 59
 npm start           # http://localhost:4200
 ```
 

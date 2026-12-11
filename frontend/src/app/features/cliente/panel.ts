@@ -147,7 +147,7 @@ import { FechaHoraPipe } from '../../shared/pipes';
             </div>
 
             <div class="tarjeta">
-              <h3>Pago seguro</h3>
+              <h3>Pago del 25%</h3>
               <p class="small muted">
                 Confirma al técnico pagando el 25% por QR. La dirección exacta y el contacto se
                 revelan recién cuando la solicitud está confirmada.

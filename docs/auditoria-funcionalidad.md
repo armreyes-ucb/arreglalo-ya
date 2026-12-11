@@ -5,8 +5,8 @@ funcionar pero no está integrada. Cada hallazgo debe terminar con un commit que
 corrija o con una justificación explícita de por qué no aplica.
 
 - **Responsable de consolidar:** Armando Reyes (`armreyes-ucb`)
-- **Base auditada:** `main` @ `8256a4b`
-- **Ventana de ejecución:** 7 de diciembre de 2026
+- **Base auditada:** `main` @ `b8d5cc2`
+- **Ventana de ejecución:** 11 de diciembre de 2026
 - **Método:** sesión real en `http://localhost:4200` con las cuatro cuentas demo + lectura de código + verificación de que cada pantalla consume la API (Network)
 - **Criterio del docente:** no se aceptan botones sin acción, datos estáticos, procesos incompletos ni pantallas que solo aparentan funcionar.
 
@@ -122,6 +122,7 @@ Interfaz en `frontend/src/app/features/admin/configuracion.ts`, sección «Histo
 | H-03 | P3 | Cuatro `catch` silencian errores de API sin feedback | `seguimiento.ts:832,833`; `trabajador/panel.ts:228`; `trabajador/trabajos.ts:348` | Añadir mensaje de error o estado de reintento |
 | H-04 | P3 | **Corregido en este PR**: no existía endpoint `/health` para el health check del backend | `backend/src/app.controller.ts`, `backend/src/main.ts`, `render.yaml` | `GET /health` valida la conexión a PostgreSQL/Neon y devuelve 503 si la base no responde; Render lo usa como `healthCheckPath`. Prueba en `app.controller.spec.ts` y smoke test desde la URL pública |
 | H-05 | P3 | Sanciones y clientes conflictivos piden escribir un UUID a mano | `supervisor/sanciones.ts`, `supervisor/conflictivos.ts` | Sustituir por buscador de trabajador/cliente |
+| H-06 | P3 | **Corregido en este PR**: el copy prometía «Pago seguro» sin explicar el mecanismo, y el panel de administración describía los reportes en futuro («concentrará») | `public/home.ts`, `shared/footer.ts`, `cliente/panel.ts`, `admin/panel.ts` | El texto ahora describe el adelanto del 25 % por QR y la comisión del 5 % descontada; el panel usa tiempo presente. Sin cambios de lógica |
 
 ### Verificaciones que salieron limpias
 
@@ -135,7 +136,10 @@ Interfaz en `frontend/src/app/features/admin/configuracion.ts`, sección «Histo
 
 1. Los hallazgos P2 se corrigen en el PR de la tarea en curso (calificaciones/pagos y transferencia).
 2. Los P3 se corrigen en el PR de la pantalla correspondiente o se justifican.
-3. Evidencia de esta pasada: esta matriz, `docs/matriz-pruebas.md` (CP-01…CP-30, 25 casos
-   automatizados en verde) y los registros de red de la sesión de auditoría.
-4. Alimenta los apartados 5.11 (interfaces), 5.12 (pruebas) y 5.14 (gestión del proyecto)
+3. Evidencia de esta pasada: esta matriz, `docs/matriz-pruebas.md` (CP-01…CP-30, con la
+   suite e2e 25/25 en verde) y los registros de red de la sesión de auditoría.
+4. Recuento de la última pasada (11 de diciembre de 2026): backend unitarias **370/370**
+   (46 archivos), backend e2e **25/25** (5 archivos), frontend unitarias **59/59**
+   (16 archivos) y builds de backend y frontend sin errores ni advertencias.
+5. Alimenta los apartados 5.11 (interfaces), 5.12 (pruebas) y 5.14 (gestión del proyecto)
    del documento técnico.

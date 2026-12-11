@@ -10,7 +10,7 @@ import { RouterLink } from '@angular/router';
         <div class="pie__marca">
           <strong>Arréglalo Ya</strong>
           <p class="small">
-            Conectamos clientes con técnicos verificados de tu zona. Pago seguro con QR y
+            Conectamos clientes con técnicos verificados de tu zona. Pago del 25% por QR y
             trabajadores revisados.
           </p>
         </div>
