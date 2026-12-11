@@ -75,8 +75,8 @@ import { ESPECIALIDADES, panelDeRol } from '../../core/catalogos';
               <span class="insignia insignia--ambar"> Para técnicos </span>
               <h2 class="mt-2">¿Eres técnico? Quiero trabajar</h2>
               <p class="muted">
-                Suma tus servicios a Arréglalo Ya, recibe solicitudes de tu zona y cobra de forma
-                segura.
+                Suma tus servicios a Arréglalo Ya, recibe solicitudes de tu zona y cobra con la
+                comisión y el adelanto calculados por la plataforma.
               </p>
               <a [routerLink]="rutaTrabajo()" class="btn btn--primario mt-2">
                 {{ etiquetaTrabajo() }}
@@ -92,8 +92,8 @@ import { ESPECIALIDADES, panelDeRol } from '../../core/catalogos';
                 en los clientes.
               </li>
               <li>
-                <strong>Pago seguro.</strong> Recibes el adelanto por QR y el saldo directamente del
-                cliente.
+                <strong>Pago claro.</strong> Recibes el adelanto del 25% por QR y el saldo
+                directamente del cliente, con la comisión del 5% descontada y visible.
               </li>
             </ul>
           </div>

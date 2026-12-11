@@ -14,7 +14,7 @@ import { AuthService } from '../../core/auth.service';
             <h1>Panel de administración</h1>
             <p>
               Hola,
-              {{ auth.usuario()?.nombre_completo }}. Este panel concentrará la configuración y los
+              {{ auth.usuario()?.nombre_completo }}. Este panel concentra la configuración y los
               reportes de la plataforma.
             </p>
           </div>
