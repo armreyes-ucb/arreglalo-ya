@@ -1017,8 +1017,6 @@ export class SolicitudesService {
       const calculo = this.reglas.calcularPrecioFinal(
         dto.monto,
         pago.pagoInicial25,
-        solicitud.urgente,
-        this.configuracion.get().factor_urgente,
       );
       const precio = manager.create(Precio, {
         solicitudId,
@@ -1088,6 +1086,17 @@ export class SolicitudesService {
         pago.saldo75 = this.reglas.redondearBs(
           precio.monto - pago.pagoInicial25,
         );
+        pago.comision5 = this.reglas.redondearBs(
+          precio.monto *
+            (this.configuracion.get().comision_pct / 100),
+        );
+        pago.parteTrabajador20 =
+          pago.pagoInicial25 - pago.comision5;
+        if (pago.parteTrabajador20 < 0) {
+          throw new BadRequestException(
+            'El precio final no permite cubrir la comisión con el pago inicial del 25%',
+          );
+        }
         await manager.save(Pago, pago);
 
         solicitud.estado = EstadoSolicitud.EN_PROGRESO;
