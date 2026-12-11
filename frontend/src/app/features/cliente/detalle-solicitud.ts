@@ -381,6 +381,36 @@ import { FechaHoraPipe, FechaPipe, ImagenUrlPipe, MonedaPipe } from '../../share
                           }
                         </div>
                       </div>
+                      <fieldset class="campo">
+                        <legend class="etiqueta">Calificación por habilidad (opcional)</legend>
+                        @for (criterio of criteriosCalificacion; track criterio.campo) {
+                          <div class="fila fila--separada">
+                            <span>{{ criterio.etiqueta }}</span>
+                            <div
+                              class="fila"
+                              role="group"
+                              [attr.aria-label]="criterio.etiqueta"
+                              style="gap: 0.25rem"
+                            >
+                              @for (n of [1, 2, 3, 4, 5]; track n) {
+                                <button
+                                  type="button"
+                                  class="btn btn--contorno btn--sm"
+                                  [class.btn--primario]="
+                                    calificacionHabilidades()[criterio.campo] === n
+                                  "
+                                  [attr.aria-pressed]="
+                                    calificacionHabilidades()[criterio.campo] === n
+                                  "
+                                  (click)="seleccionarHabilidad(criterio.campo, n)"
+                                >
+                                  {{ n }}
+                                </button>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </fieldset>
                       <div class="campo">
                         <label class="etiqueta" for="comentario">Comentario (opcional)</label>
                         <textarea
@@ -608,8 +638,8 @@ import { FechaHoraPipe, FechaPipe, ImagenUrlPipe, MonedaPipe } from '../../share
                 {{ procesando() ? 'Confirmando pago…' : 'Confirmar pago recibido' }}
               </button>
               <p class="small muted" style="text-align: center; margin-top: 0.5rem">
-                Al confirmar, el pago inicial del 25 % queda registrado y la solicitud
-                pasa a confirmada.
+                Al confirmar, el pago inicial del 25 % queda registrado y la solicitud pasa a
+                confirmada.
               </p>
             }
           } @else if (pagoActual.estado_qr === 'PAGADO') {
@@ -656,6 +686,18 @@ export class DetalleSolicitud implements OnInit {
   protected readonly misCalificaciones = signal<CalificacionPublica[]>([]);
   protected readonly errorReputacion = signal('');
   protected readonly calificacionEstrellas = signal<number | null>(null);
+  protected readonly calificacionHabilidades = signal<{
+    calidad: number | null;
+    puntualidad: number | null;
+    trato: number | null;
+    precio_justo: number | null;
+  }>({ calidad: null, puntualidad: null, trato: null, precio_justo: null });
+  protected readonly criteriosCalificacion = [
+    { campo: 'calidad', etiqueta: 'Calidad' },
+    { campo: 'puntualidad', etiqueta: 'Puntualidad' },
+    { campo: 'trato', etiqueta: 'Trato' },
+    { campo: 'precio_justo', etiqueta: 'Precio justo' },
+  ] as const;
   protected readonly comentarioTexto = signal('');
   protected readonly reclamoMotivo = signal('');
   protected readonly reclamoEvidencia = signal<string[]>([]);
@@ -947,6 +989,13 @@ export class DetalleSolicitud implements OnInit {
     }
   }
 
+  protected seleccionarHabilidad(
+    campo: (typeof this.criteriosCalificacion)[number]['campo'],
+    valor: number,
+  ): void {
+    this.calificacionHabilidades.update((actual) => ({ ...actual, [campo]: valor }));
+  }
+
   protected async calificar(estrellas: number): Promise<void> {
     const detalle = this.solicitud();
     if (!detalle) return;
@@ -955,10 +1004,21 @@ export class DetalleSolicitud implements OnInit {
     this.errorReputacion.set('');
     try {
       const comentario = this.comentarioTexto().trim();
+      const habilidades = this.calificacionHabilidades();
       await this.reputacionService.calificar(detalle.id, {
         estrellas,
+        ...(habilidades.calidad !== null ? { calidad: habilidades.calidad } : {}),
+        ...(habilidades.puntualidad !== null ? { puntualidad: habilidades.puntualidad } : {}),
+        ...(habilidades.trato !== null ? { trato: habilidades.trato } : {}),
+        ...(habilidades.precio_justo !== null ? { precio_justo: habilidades.precio_justo } : {}),
         // El DTO exige mínimo 3 caracteres: se omite si el campo está vacío.
         ...(comentario.length >= 3 ? { comentario } : {}),
+      });
+      this.calificacionHabilidades.set({
+        calidad: null,
+        puntualidad: null,
+        trato: null,
+        precio_justo: null,
       });
       this.comentarioTexto.set('');
       this.toast.exito('Calificación registrada correctamente.');

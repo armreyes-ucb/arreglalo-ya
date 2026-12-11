@@ -4,6 +4,7 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import type { OfertaConTrabajador, Pago, SolicitudDetalle, Zona } from '../../core/models';
 import { PagosService } from '../../core/pagos.service';
+import { ReputacionService } from '../../core/reputacion.service';
 import { SolicitudesService } from '../../core/solicitudes.service';
 import { ToastService } from '../../core/toast.service';
 import { DetalleSolicitud } from './detalle-solicitud';
@@ -99,7 +100,11 @@ describe('DetalleSolicitud', () => {
   async function crearComponente(estado = 'CON_OFERTAS') {
     const pagoActual = { ...PAGO };
     const solicitudes = {
-      detalle: vi.fn().mockResolvedValue({ ...DETALLE, estado }),
+      detalle: vi.fn().mockResolvedValue({
+        ...DETALLE,
+        estado,
+        cerrada_en: estado === 'FINALIZADA' ? new Date().toISOString() : null,
+      }),
       ofertas: vi.fn().mockResolvedValue([OFERTA_CARA, OFERTA_BARATA]),
       pago: vi.fn().mockImplementation(() =>
         Promise.resolve({
@@ -138,6 +143,13 @@ describe('DetalleSolicitud', () => {
         },
         { provide: SolicitudesService, useValue: solicitudes },
         { provide: PagosService, useValue: pagos },
+        {
+          provide: ReputacionService,
+          useValue: {
+            calificar: vi.fn().mockResolvedValue({}),
+            misCalificaciones: vi.fn().mockResolvedValue([]),
+          },
+        },
         { provide: ToastService, useValue: toast },
       ],
     }).compileComponents();
@@ -177,6 +189,64 @@ describe('DetalleSolicitud', () => {
     expect(solicitudes.elegirOferta).toHaveBeenCalledWith('solicitud-1', OFERTA_BARATA.id);
     expect(componente.mostrarQr()).toBe(true);
     expect(toast.exito).toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('muestra las cuatro dimensiones de calificación y envía sus puntuaciones', async () => {
+    const reputacion = {
+      calificar: vi.fn().mockResolvedValue({}),
+      misCalificaciones: vi.fn().mockResolvedValue([]),
+    };
+    await TestBed.configureTestingModule({
+      imports: [DetalleSolicitud],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: { get: () => 'solicitud-1' } } },
+        },
+        {
+          provide: SolicitudesService,
+          useValue: {
+            detalle: vi.fn().mockResolvedValue({
+              ...DETALLE,
+              estado: 'FINALIZADA',
+              cerrada_en: new Date().toISOString(),
+            }),
+            ofertas: vi.fn().mockResolvedValue([]),
+            pago: vi.fn().mockResolvedValue({ pago: { ...PAGO }, reporte_abierto: null }),
+          },
+        },
+        { provide: PagosService, useValue: { confirmarPago: vi.fn() } },
+        { provide: ReputacionService, useValue: reputacion },
+        { provide: ToastService, useValue: { exito: vi.fn(), info: vi.fn(), error: vi.fn() } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(DetalleSolicitud);
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const componente = fixture.componentInstance as any;
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Calidad');
+    expect(texto).toContain('Puntualidad');
+    expect(texto).toContain('Trato');
+    expect(texto).toContain('Precio justo');
+    componente.calificacionHabilidades.set({
+      calidad: 5,
+      puntualidad: 4,
+      trato: 3,
+      precio_justo: 2,
+    });
+    componente.calificacionEstrellas.set(4);
+    await componente.calificar(4);
+    expect(reputacion.calificar).toHaveBeenCalledWith('solicitud-1', {
+      estrellas: 4,
+      calidad: 5,
+      puntualidad: 4,
+      trato: 3,
+      precio_justo: 2,
+    });
     fixture.destroy();
   });
 
