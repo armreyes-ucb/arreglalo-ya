@@ -1,0 +1,15 @@
+
+> backend@0.0.1 db:deploy
+> node scripts/db-deploy.mjs
+
+Arreglalo Ya - despliegue de base de datos
+Esquema existente: no se vuelve a aplicar schema.sql.
+  -> backend/database/2026-11-clientes-conflictivos.sql... ok
+  -> backend/database/alertas-sin-ofertas.sql... ok
+  -> backend/sql/devoluciones-parciales.sql... ok
+  -> migraciones SQL: no hay archivos pendientes.
+  -> migracion TypeORM (cobertura)... Migraci├│n aplicada: CoberturaGeografica1795747200000
+ok
+  -> seed omitido: la base ya tiene 4 usuarios.
+
+Listo: usuarios=4 zonas=3 solicitudes=3
