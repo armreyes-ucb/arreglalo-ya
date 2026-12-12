@@ -1,0 +1,29 @@
+
+> backend@0.0.1 test
+> vitest run
+
+
+ RUN  v4.1.12 D:/Escritorio/proyecto/arreglalo-ya/backend
+
+[32m[Nest] 7060  - [39m12/12/2026, 12:04:16 p.m. [32m    LOG[39m [38;5;3m[AlertasService] [39m[32mPeriodo de alerta sin ofertas actualizado a 90 min por 66666666-6666-4666-8666-666666666666[39m
+[Nest] 14000  - 12/12/2026, 12:04:22 p.m.   ERROR [ReclamosService] No se pudo procesar el SLA de reclamos
+Error: base ca├¡da
+    at Object.<anonymous> (D:/Escritorio/proyecto/arreglalo-ya/backend/src/reputacion/reclamos.service.spec.ts:438:15)
+    at Object.Mock [as update] (file:///D:/Escritorio/proyecto/arreglalo-ya/backend/node_modules/@vitest/spy/dist/index.js:332:34)
+    at ReclamosService.pasarARevisionSupervisor (D:/Escritorio/proyecto/arreglalo-ya/backend/src/reputacion/reclamos.service.ts:198:8)
+    at ReclamosService.procesarSlaProgramado (D:/Escritorio/proyecto/arreglalo-ya/backend/src/reputacion/reclamos.service.ts:174:34)
+    at D:/Escritorio/proyecto/arreglalo-ya/backend/src/reputacion/reclamos.service.spec.ts:447:16
+    at file:///D:/Escritorio/proyecto/arreglalo-ya/backend/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///D:/Escritorio/proyecto/arreglalo-ya/backend/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///D:/Escritorio/proyecto/arreglalo-ya/backend/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///D:/Escritorio/proyecto/arreglalo-ya/backend/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+[33m[Nest] 19376  - [39m12/12/2026, 12:04:26 p.m. [33m   WARN[39m [38;5;3m[UsuariosService] [39m[33mNo se encontr├│ el archivo privado private://documentos/borrado.pdf al anonimizar la cuenta[39m
+[32m[Nest] 5432  - [39m12/12/2026, 12:04:34 p.m. [32m    LOG[39m [38;5;3m[StorageService] [39m[32mAlmacenamiento activo: local[39m
+[32m[Nest] 5432  - [39m12/12/2026, 12:04:34 p.m. [32m    LOG[39m [38;5;3m[StorageService] [39m[32mAlmacenamiento activo: cloudinary[39m
+
+ Test Files  46 passed (46)
+      Tests  372 passed (372)
+   Start at  12:04:09
+   Duration  31.97s (transform 8.21s, setup 0ms, import 147.93s, tests 4.99s, environment 17ms)
+

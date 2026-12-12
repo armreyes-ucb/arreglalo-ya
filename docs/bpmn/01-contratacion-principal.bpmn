@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_Contratacion"
+                  targetNamespace="https://arreglalo-ya.example/bpmn"
+                  exporter="Arreglalo Ya"
+                  exporterVersion="1.0">
+  <bpmn:collaboration id="Collaboration_Contratacion">
+    <bpmn:participant id="Participant_Plataforma" name="Arréglalo Ya — contratación de un servicio" processRef="Process_Contratacion" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_Contratacion" name="Contratación principal: de la solicitud al cierre" isExecutable="false">
+    <bpmn:documentation>Proceso de negocio que cubre publicación, oferta, elección, pago inicial, ejecución, cierre y calificación.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_Contratacion">
+      <bpmn:lane id="Lane_Cliente" name="Cliente">
+        <bpmn:flowNodeRef>StartEvent_Cliente</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PublicarSolicitud</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CompararOfertas</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ElegirOferta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ConfirmarCierre</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Calificar</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Trabajador" name="Trabajador">
+        <bpmn:flowNodeRef>Task_EnviarOferta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EjecutarTrabajo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_MarcarTerminado</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Sistema" name="Sistema / plataforma">
+        <bpmn:flowNodeRef>Gateway_TrabajadorElegible</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_NoPuedeOfertar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_GenerarPagoInicial</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_PagoConfirmado</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_PendientePago</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_LiberarSaldoYComision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_TrabajoFinalizado</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="StartEvent_Cliente" name="Cliente inicia sesión o se registra">
+      <bpmn:outgoing>Flow_Start_Publicar</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_PublicarSolicitud" name="Publicar solicitud: especialidad, zona, fotos y urgencia">
+      <bpmn:incoming>Flow_Start_Publicar</bpmn:incoming>
+      <bpmn:outgoing>Flow_Publicar_Elegible</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_TrabajadorElegible" name="¿Trabajador elegible? (RN10)">
+      <bpmn:incoming>Flow_Publicar_Elegible</bpmn:incoming>
+      <bpmn:outgoing>Flow_Elegible_No</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Elegible_Si</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="EndEvent_NoPuedeOfertar" name="No puede ofertar">
+      <bpmn:incoming>Flow_Elegible_No</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_EnviarOferta" name="Enviar oferta con precio y transporte">
+      <bpmn:incoming>Flow_Elegible_Si</bpmn:incoming>
+      <bpmn:outgoing>Flow_Oferta_Comparar</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_CompararOfertas" name="Comparar ofertas recibidas">
+      <bpmn:incoming>Flow_Oferta_Comparar</bpmn:incoming>
+      <bpmn:outgoing>Flow_Comparar_Elegir</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_ElegirOferta" name="Elegir oferta">
+      <bpmn:incoming>Flow_Comparar_Elegir</bpmn:incoming>
+      <bpmn:outgoing>Flow_Elegir_GenerarPago</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_GenerarPagoInicial" name="Generar pago inicial del 25 % y QR">
+      <bpmn:incoming>Flow_Elegir_GenerarPago</bpmn:incoming>
+      <bpmn:outgoing>Flow_GenerarPago_GatewayPago</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_PagoConfirmado" name="¿Pago inicial confirmado?">
+      <bpmn:incoming>Flow_GenerarPago_GatewayPago</bpmn:incoming>
+      <bpmn:outgoing>Flow_Pago_No</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Pago_Si</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="EndEvent_PendientePago" name="Solicitud pendiente de pago">
+      <bpmn:incoming>Flow_Pago_No</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_EjecutarTrabajo" name="Ejecutar el trabajo">
+      <bpmn:incoming>Flow_Pago_Si</bpmn:incoming>
+      <bpmn:outgoing>Flow_Ejecutar_Terminar</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_MarcarTerminado" name="Marcar trabajo terminado">
+      <bpmn:incoming>Flow_Ejecutar_Terminar</bpmn:incoming>
+      <bpmn:outgoing>Flow_Terminar_Confirmar</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_ConfirmarCierre" name="Confirmar cierre">
+      <bpmn:incoming>Flow_Terminar_Confirmar</bpmn:incoming>
+      <bpmn:outgoing>Flow_Confirmar_Liberar</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_LiberarSaldoYComision" name="Liberar saldo del 75 % y registrar comisión del 5 %">
+      <bpmn:incoming>Flow_Confirmar_Liberar</bpmn:incoming>
+      <bpmn:outgoing>Flow_Liberar_Calificar</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Calificar" name="Calificar el trabajo (RN12)">
+      <bpmn:incoming>Flow_Liberar_Calificar</bpmn:incoming>
+      <bpmn:outgoing>Flow_Calificar_End</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_TrabajoFinalizado" name="Trabajo finalizado">
+      <bpmn:incoming>Flow_Calificar_End</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_Start_Publicar" sourceRef="StartEvent_Cliente" targetRef="Task_PublicarSolicitud" />
+    <bpmn:sequenceFlow id="Flow_Publicar_Elegible" sourceRef="Task_PublicarSolicitud" targetRef="Gateway_TrabajadorElegible" />
+    <bpmn:sequenceFlow id="Flow_Elegible_No" name="No" sourceRef="Gateway_TrabajadorElegible" targetRef="EndEvent_NoPuedeOfertar" />
+    <bpmn:sequenceFlow id="Flow_Elegible_Si" name="Sí" sourceRef="Gateway_TrabajadorElegible" targetRef="Task_EnviarOferta" />
+    <bpmn:sequenceFlow id="Flow_Oferta_Comparar" sourceRef="Task_EnviarOferta" targetRef="Task_CompararOfertas" />
+    <bpmn:sequenceFlow id="Flow_Comparar_Elegir" sourceRef="Task_CompararOfertas" targetRef="Task_ElegirOferta" />
+    <bpmn:sequenceFlow id="Flow_Elegir_GenerarPago" sourceRef="Task_ElegirOferta" targetRef="Task_GenerarPagoInicial" />
+    <bpmn:sequenceFlow id="Flow_GenerarPago_GatewayPago" sourceRef="Task_GenerarPagoInicial" targetRef="Gateway_PagoConfirmado" />
+    <bpmn:sequenceFlow id="Flow_Pago_No" name="No" sourceRef="Gateway_PagoConfirmado" targetRef="EndEvent_PendientePago" />
+    <bpmn:sequenceFlow id="Flow_Pago_Si" name="Sí" sourceRef="Gateway_PagoConfirmado" targetRef="Task_EjecutarTrabajo" />
+    <bpmn:sequenceFlow id="Flow_Ejecutar_Terminar" sourceRef="Task_EjecutarTrabajo" targetRef="Task_MarcarTerminado" />
+    <bpmn:sequenceFlow id="Flow_Terminar_Confirmar" sourceRef="Task_MarcarTerminado" targetRef="Task_ConfirmarCierre" />
+    <bpmn:sequenceFlow id="Flow_Confirmar_Liberar" sourceRef="Task_ConfirmarCierre" targetRef="Task_LiberarSaldoYComision" />
+    <bpmn:sequenceFlow id="Flow_Liberar_Calificar" sourceRef="Task_LiberarSaldoYComision" targetRef="Task_Calificar" />
+    <bpmn:sequenceFlow id="Flow_Calificar_End" sourceRef="Task_Calificar" targetRef="EndEvent_TrabajoFinalizado" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Contratacion">
+    <bpmndi:BPMNPlane id="BPMNPlane_Contratacion" bpmnElement="Collaboration_Contratacion">
+      <bpmndi:BPMNShape id="Participant_Plataforma_di" bpmnElement="Participant_Plataforma" isHorizontal="true">
+        <dc:Bounds x="120" y="80" width="1280" height="620" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Cliente_di" bpmnElement="Lane_Cliente" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1240" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Trabajador_di" bpmnElement="Lane_Trabajador" isHorizontal="true">
+        <dc:Bounds x="160" y="290" width="1240" height="190" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Sistema_di" bpmnElement="Lane_Sistema" isHorizontal="true">
+        <dc:Bounds x="160" y="480" width="1240" height="220" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="StartEvent_Cliente_di" bpmnElement="StartEvent_Cliente">
+        <dc:Bounds x="190" y="150" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_PublicarSolicitud_di" bpmnElement="Task_PublicarSolicitud">
+        <dc:Bounds x="270" y="138" width="120" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_TrabajadorElegible_di" bpmnElement="Gateway_TrabajadorElegible" isMarkerVisible="true">
+        <dc:Bounds x="440" y="143" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_EnviarOferta_di" bpmnElement="Task_EnviarOferta">
+        <dc:Bounds x="540" y="330" width="120" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CompararOfertas_di" bpmnElement="Task_CompararOfertas">
+        <dc:Bounds x="700" y="138" width="120" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ElegirOferta_di" bpmnElement="Task_ElegirOferta">
+        <dc:Bounds x="860" y="138" width="120" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_GenerarPagoInicial_di" bpmnElement="Task_GenerarPagoInicial">
+        <dc:Bounds x="400" y="550" width="140" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_PagoConfirmado_di" bpmnElement="Gateway_PagoConfirmado" isMarkerVisible="true">
+        <dc:Bounds x="590" y="555" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_NoPuedeOfertar_di" bpmnElement="EndEvent_NoPuedeOfertar">
+        <dc:Bounds x="447" y="240" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_PendientePago_di" bpmnElement="EndEvent_PendientePago">
+        <dc:Bounds x="700" y="562" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_EjecutarTrabajo_di" bpmnElement="Task_EjecutarTrabajo">
+        <dc:Bounds x="720" y="330" width="120" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_MarcarTerminado_di" bpmnElement="Task_MarcarTerminado">
+        <dc:Bounds x="880" y="330" width="120" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ConfirmarCierre_di" bpmnElement="Task_ConfirmarCierre">
+        <dc:Bounds x="1020" y="138" width="120" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_LiberarSaldoYComision_di" bpmnElement="Task_LiberarSaldoYComision">
+        <dc:Bounds x="880" y="550" width="160" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Calificar_di" bpmnElement="Task_Calificar">
+        <dc:Bounds x="1080" y="138" width="120" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_TrabajoFinalizado_di" bpmnElement="EndEvent_TrabajoFinalizado">
+        <dc:Bounds x="1240" y="150" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Flow_Start_Publicar_di" bpmnElement="Flow_Start_Publicar">
+        <di:waypoint x="226" y="168" /><di:waypoint x="270" y="168" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Publicar_Elegible_di" bpmnElement="Flow_Publicar_Elegible">
+        <di:waypoint x="390" y="168" /><di:waypoint x="440" y="168" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Elegible_No_di" bpmnElement="Flow_Elegible_No">
+        <di:waypoint x="465" y="193" /><di:waypoint x="465" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Elegible_Si_di" bpmnElement="Flow_Elegible_Si">
+        <di:waypoint x="465" y="143" /><di:waypoint x="465" y="120" /><di:waypoint x="500" y="120" /><di:waypoint x="500" y="360" /><di:waypoint x="540" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Oferta_Comparar_di" bpmnElement="Flow_Oferta_Comparar">
+        <di:waypoint x="660" y="360" /><di:waypoint x="680" y="360" /><di:waypoint x="680" y="168" /><di:waypoint x="700" y="168" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Comparar_Elegir_di" bpmnElement="Flow_Comparar_Elegir">
+        <di:waypoint x="820" y="168" /><di:waypoint x="860" y="168" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Elegir_GenerarPago_di" bpmnElement="Flow_Elegir_GenerarPago">
+        <di:waypoint x="920" y="198" /><di:waypoint x="920" y="500" /><di:waypoint x="470" y="500" /><di:waypoint x="470" y="550" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_GenerarPago_GatewayPago_di" bpmnElement="Flow_GenerarPago_GatewayPago">
+        <di:waypoint x="540" y="580" /><di:waypoint x="590" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Pago_No_di" bpmnElement="Flow_Pago_No">
+        <di:waypoint x="640" y="580" /><di:waypoint x="700" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Pago_Si_di" bpmnElement="Flow_Pago_Si">
+        <di:waypoint x="615" y="555" /><di:waypoint x="615" y="520" /><di:waypoint x="780" y="520" /><di:waypoint x="780" y="390" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Ejecutar_Terminar_di" bpmnElement="Flow_Ejecutar_Terminar">
+        <di:waypoint x="840" y="360" /><di:waypoint x="880" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Terminar_Confirmar_di" bpmnElement="Flow_Terminar_Confirmar">
+        <di:waypoint x="940" y="330" /><di:waypoint x="940" y="290" /><di:waypoint x="1080" y="290" /><di:waypoint x="1080" y="198" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Confirmar_Liberar_di" bpmnElement="Flow_Confirmar_Liberar">
+        <di:waypoint x="1080" y="198" /><di:waypoint x="1080" y="500" /><di:waypoint x="960" y="500" /><di:waypoint x="960" y="550" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Liberar_Calificar_di" bpmnElement="Flow_Liberar_Calificar">
+        <di:waypoint x="1040" y="580" /><di:waypoint x="1100" y="580" /><di:waypoint x="1100" y="198" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Calificar_End_di" bpmnElement="Flow_Calificar_End">
+        <di:waypoint x="1200" y="168" /><di:waypoint x="1240" y="168" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
