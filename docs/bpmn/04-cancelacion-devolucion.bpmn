@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_Cancelacion"
+                  targetNamespace="https://arreglalo-ya.example/bpmn"
+                  exporter="Arreglalo Ya"
+                  exporterVersion="1.0">
+  <bpmn:collaboration id="Collaboration_Cancelacion">
+    <bpmn:participant id="Participant_Cancelacion" name="Arréglalo Ya — cancelación con devolución" processRef="Process_Cancelacion" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_Cancelacion" name="Cancelación con devolución" isExecutable="false">
+    <bpmn:documentation>Proceso de cancelación según anticipación y actor que la solicita.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_Cancelacion">
+      <bpmn:lane id="Lane_Cliente_Cancela" name="Cliente">
+        <bpmn:flowNodeRef>StartEvent_Cancelacion</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_TiempoRestante</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_ActorCancela</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PenalidadCliente</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Trabajador_Cancela" name="Trabajador">
+        <bpmn:flowNodeRef>Task_RegistrarFalta</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Sistema_Cancela" name="Sistema / plataforma">
+        <bpmn:flowNodeRef>Task_ProgramarDevolucion</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CalcularSuspension</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_CancelacionRegistrada</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_DevolucionProgramada</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_SancionRegistrada</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="StartEvent_Cancelacion" name="Cliente o trabajador solicita cancelación">
+      <bpmn:outgoing>Flow_Cancelacion_Tiempo</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="Gateway_TiempoRestante" name="¿Faltan al menos 2 h para la cita?">
+      <bpmn:incoming>Flow_Cancelacion_Tiempo</bpmn:incoming>
+      <bpmn:outgoing>Flow_Tiempo_Si</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Tiempo_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="Gateway_ActorCancela" name="¿Quién cancela?">
+      <bpmn:incoming>Flow_Tiempo_No</bpmn:incoming>
+      <bpmn:outgoing>Flow_Actor_Cliente</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Actor_Trabajador</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_ProgramarDevolucion" name="Programar devolución del pago inicial">
+      <bpmn:incoming>Flow_Tiempo_Si</bpmn:incoming>
+      <bpmn:outgoing>Flow_Devolucion_End</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_DevolucionProgramada" name="Cancelación registrada con devolución programada">
+      <bpmn:incoming>Flow_Devolucion_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_PenalidadCliente" name="Aplicar penalidad: no se devuelve el pago inicial">
+      <bpmn:incoming>Flow_Actor_Cliente</bpmn:incoming>
+      <bpmn:outgoing>Flow_Penalidad_End</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_CancelacionRegistrada" name="Cancelación registrada sin devolución">
+      <bpmn:incoming>Flow_Penalidad_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_RegistrarFalta" name="Registrar falta por cancelación tardía (RN03)">
+      <bpmn:incoming>Flow_Actor_Trabajador</bpmn:incoming>
+      <bpmn:outgoing>Flow_Falta_Suspension</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_CalcularSuspension" name="Calcular suspensión acumulativa (RN05)">
+      <bpmn:incoming>Flow_Falta_Suspension</bpmn:incoming>
+      <bpmn:outgoing>Flow_Suspension_End</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_SancionRegistrada" name="Cancelación registrada con sanción">
+      <bpmn:incoming>Flow_Suspension_End</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_Cancelacion_Tiempo" sourceRef="StartEvent_Cancelacion" targetRef="Gateway_TiempoRestante" />
+    <bpmn:sequenceFlow id="Flow_Tiempo_Si" name="Sí" sourceRef="Gateway_TiempoRestante" targetRef="Task_ProgramarDevolucion" />
+    <bpmn:sequenceFlow id="Flow_Tiempo_No" name="No" sourceRef="Gateway_TiempoRestante" targetRef="Gateway_ActorCancela" />
+    <bpmn:sequenceFlow id="Flow_Actor_Cliente" name="Cliente" sourceRef="Gateway_ActorCancela" targetRef="Task_PenalidadCliente" />
+    <bpmn:sequenceFlow id="Flow_Actor_Trabajador" name="Trabajador" sourceRef="Gateway_ActorCancela" targetRef="Task_RegistrarFalta" />
+    <bpmn:sequenceFlow id="Flow_Devolucion_End" sourceRef="Task_ProgramarDevolucion" targetRef="EndEvent_DevolucionProgramada" />
+    <bpmn:sequenceFlow id="Flow_Penalidad_End" sourceRef="Task_PenalidadCliente" targetRef="EndEvent_CancelacionRegistrada" />
+    <bpmn:sequenceFlow id="Flow_Falta_Suspension" sourceRef="Task_RegistrarFalta" targetRef="Task_CalcularSuspension" />
+    <bpmn:sequenceFlow id="Flow_Suspension_End" sourceRef="Task_CalcularSuspension" targetRef="EndEvent_SancionRegistrada" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Cancelacion">
+    <bpmndi:BPMNPlane id="BPMNPlane_Cancelacion" bpmnElement="Collaboration_Cancelacion">
+      <bpmndi:BPMNShape id="Participant_Cancelacion_di" bpmnElement="Participant_Cancelacion" isHorizontal="true">
+        <dc:Bounds x="120" y="80" width="1320" height="620" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Cliente_Cancela_di" bpmnElement="Lane_Cliente_Cancela" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1280" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Trabajador_Cancela_di" bpmnElement="Lane_Trabajador_Cancela" isHorizontal="true">
+        <dc:Bounds x="160" y="290" width="1280" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Sistema_Cancela_di" bpmnElement="Lane_Sistema_Cancela" isHorizontal="true">
+        <dc:Bounds x="160" y="460" width="1280" height="240" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="StartEvent_Cancelacion_di" bpmnElement="StartEvent_Cancelacion">
+        <dc:Bounds x="190" y="150" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_TiempoRestante_di" bpmnElement="Gateway_TiempoRestante" isMarkerVisible="true">
+        <dc:Bounds x="270" y="143" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_ActorCancela_di" bpmnElement="Gateway_ActorCancela" isMarkerVisible="true">
+        <dc:Bounds x="430" y="143" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_PenalidadCliente_di" bpmnElement="Task_PenalidadCliente">
+        <dc:Bounds x="560" y="138" width="160" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_CancelacionRegistrada_di" bpmnElement="EndEvent_CancelacionRegistrada">
+        <dc:Bounds x="780" y="150" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RegistrarFalta_di" bpmnElement="Task_RegistrarFalta">
+        <dc:Bounds x="560" y="340" width="160" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ProgramarDevolucion_di" bpmnElement="Task_ProgramarDevolucion">
+        <dc:Bounds x="560" y="540" width="160" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_DevolucionProgramada_di" bpmnElement="EndEvent_DevolucionProgramada">
+        <dc:Bounds x="790" y="552" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CalcularSuspension_di" bpmnElement="Task_CalcularSuspension">
+        <dc:Bounds x="820" y="540" width="160" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_SancionRegistrada_di" bpmnElement="EndEvent_SancionRegistrada">
+        <dc:Bounds x="1040" y="552" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Flow_Cancelacion_Tiempo_di" bpmnElement="Flow_Cancelacion_Tiempo">
+        <di:waypoint x="226" y="168" /><di:waypoint x="270" y="168" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Tiempo_Si_di" bpmnElement="Flow_Tiempo_Si">
+        <di:waypoint x="295" y="193" /><di:waypoint x="295" y="570" /><di:waypoint x="560" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Tiempo_No_di" bpmnElement="Flow_Tiempo_No">
+        <di:waypoint x="320" y="168" /><di:waypoint x="430" y="168" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Actor_Cliente_di" bpmnElement="Flow_Actor_Cliente">
+        <di:waypoint x="480" y="168" /><di:waypoint x="560" y="168" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Actor_Trabajador_di" bpmnElement="Flow_Actor_Trabajador">
+        <di:waypoint x="455" y="193" /><di:waypoint x="455" y="370" /><di:waypoint x="560" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Devolucion_End_di" bpmnElement="Flow_Devolucion_End">
+        <di:waypoint x="720" y="570" /><di:waypoint x="790" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Penalidad_End_di" bpmnElement="Flow_Penalidad_End">
+        <di:waypoint x="720" y="168" /><di:waypoint x="780" y="168" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Falta_Suspension_di" bpmnElement="Flow_Falta_Suspension">
+        <di:waypoint x="720" y="370" /><di:waypoint x="900" y="370" /><di:waypoint x="900" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Suspension_End_di" bpmnElement="Flow_Suspension_End">
+        <di:waypoint x="980" y="570" /><di:waypoint x="1040" y="570" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

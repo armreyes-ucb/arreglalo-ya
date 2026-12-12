@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_Reclamo"
+                  targetNamespace="https://arreglalo-ya.example/bpmn"
+                  exporter="Arreglalo Ya"
+                  exporterVersion="1.0">
+  <bpmn:collaboration id="Collaboration_Reclamo">
+    <bpmn:participant id="Participant_Reclamo" name="Arréglalo Ya — reclamo y sanción" processRef="Process_Reclamo" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_Reclamo" name="Reclamo y sanción" isExecutable="false">
+    <bpmn:documentation>Proceso de reclamo posterior al cierre, respuesta del trabajador, revisión supervisora y resolución.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_Reclamo">
+      <bpmn:lane id="Lane_Cliente_Reclamo" name="Cliente">
+        <bpmn:flowNodeRef>StartEvent_Problema</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_DentroPlazo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Extemporaneo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RegistrarReclamo</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Trabajador_Reclamo" name="Trabajador">
+        <bpmn:flowNodeRef>Task_ResponderReclamo</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Supervisor_Reclamo" name="Supervisor">
+        <bpmn:flowNodeRef>Task_RevisarReclamo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_DecisionSupervisor</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RechazarReclamo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_SinDevolucion</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Sistema_Reclamo" name="Sistema / plataforma">
+        <bpmn:flowNodeRef>Gateway_Respondio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EscalarRevision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AplicarFalta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Sancion</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RegistrarDevolucion</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_ConDevolucion</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="StartEvent_Problema" name="Cliente identifica un problema">
+      <bpmn:outgoing>Flow_Problema_Plazo</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="Gateway_DentroPlazo" name="¿Reclama dentro de 7 días del cierre? (RN07)">
+      <bpmn:incoming>Flow_Problema_Plazo</bpmn:incoming>
+      <bpmn:outgoing>Flow_Plazo_No</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Plazo_Si</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="EndEvent_Extemporaneo" name="Reclamo rechazado por extemporáneo">
+      <bpmn:incoming>Flow_Plazo_No</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_RegistrarReclamo" name="Registrar motivo y evidencia del reclamo">
+      <bpmn:incoming>Flow_Plazo_Si</bpmn:incoming>
+      <bpmn:outgoing>Flow_Registrar_Responder</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_ResponderReclamo" name="Responder el reclamo (hasta 48 h)">
+      <bpmn:incoming>Flow_Registrar_Responder</bpmn:incoming>
+      <bpmn:outgoing>Flow_Responder_Gateway</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_Respondio" name="¿Respondió dentro del plazo?">
+      <bpmn:incoming>Flow_Responder_Gateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_Respondio_No</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Respondio_Si</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_EscalarRevision" name="Escalar a revisión supervisora">
+      <bpmn:incoming>Flow_Respondio_No</bpmn:incoming>
+      <bpmn:outgoing>Flow_Escalar_Revisar</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_RevisarReclamo" name="Revisar ambas versiones y la evidencia (SLA 72 h)">
+      <bpmn:incoming>Flow_Respondio_Si</bpmn:incoming>
+      <bpmn:incoming>Flow_Escalar_Revisar</bpmn:incoming>
+      <bpmn:outgoing>Flow_Revisar_Decision</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_DecisionSupervisor" name="Decisión del supervisor">
+      <bpmn:incoming>Flow_Revisar_Decision</bpmn:incoming>
+      <bpmn:outgoing>Flow_Decision_Falta</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Decision_Devolucion</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Decision_Improcedente</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_AplicarFalta" name="Registrar falta y suspensión Fibonacci (RN05)">
+      <bpmn:incoming>Flow_Decision_Falta</bpmn:incoming>
+      <bpmn:outgoing>Flow_Falta_End</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_Sancion" name="Caso resuelto con sanción">
+      <bpmn:incoming>Flow_Falta_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_RegistrarDevolucion" name="Registrar devolución y resolución">
+      <bpmn:incoming>Flow_Decision_Devolucion</bpmn:incoming>
+      <bpmn:outgoing>Flow_Devolucion_End</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_ConDevolucion" name="Caso resuelto con devolución">
+      <bpmn:incoming>Flow_Devolucion_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_RechazarReclamo" name="Rechazar el reclamo con resolución">
+      <bpmn:incoming>Flow_Decision_Improcedente</bpmn:incoming>
+      <bpmn:outgoing>Flow_Rechazo_End</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_SinDevolucion" name="Caso resuelto sin devolución">
+      <bpmn:incoming>Flow_Rechazo_End</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_Problema_Plazo" sourceRef="StartEvent_Problema" targetRef="Gateway_DentroPlazo" />
+    <bpmn:sequenceFlow id="Flow_Plazo_No" name="No" sourceRef="Gateway_DentroPlazo" targetRef="EndEvent_Extemporaneo" />
+    <bpmn:sequenceFlow id="Flow_Plazo_Si" name="Sí" sourceRef="Gateway_DentroPlazo" targetRef="Task_RegistrarReclamo" />
+    <bpmn:sequenceFlow id="Flow_Registrar_Responder" sourceRef="Task_RegistrarReclamo" targetRef="Task_ResponderReclamo" />
+    <bpmn:sequenceFlow id="Flow_Responder_Gateway" sourceRef="Task_ResponderReclamo" targetRef="Gateway_Respondio" />
+    <bpmn:sequenceFlow id="Flow_Respondio_No" name="No" sourceRef="Gateway_Respondio" targetRef="Task_EscalarRevision" />
+    <bpmn:sequenceFlow id="Flow_Respondio_Si" name="Sí" sourceRef="Gateway_Respondio" targetRef="Task_RevisarReclamo" />
+    <bpmn:sequenceFlow id="Flow_Escalar_Revisar" sourceRef="Task_EscalarRevision" targetRef="Task_RevisarReclamo" />
+    <bpmn:sequenceFlow id="Flow_Revisar_Decision" sourceRef="Task_RevisarReclamo" targetRef="Gateway_DecisionSupervisor" />
+    <bpmn:sequenceFlow id="Flow_Decision_Falta" name="Falta comprobada" sourceRef="Gateway_DecisionSupervisor" targetRef="Task_AplicarFalta" />
+    <bpmn:sequenceFlow id="Flow_Decision_Devolucion" name="Procede devolución" sourceRef="Gateway_DecisionSupervisor" targetRef="Task_RegistrarDevolucion" />
+    <bpmn:sequenceFlow id="Flow_Decision_Improcedente" name="Improcedente" sourceRef="Gateway_DecisionSupervisor" targetRef="Task_RechazarReclamo" />
+    <bpmn:sequenceFlow id="Flow_Falta_End" sourceRef="Task_AplicarFalta" targetRef="EndEvent_Sancion" />
+    <bpmn:sequenceFlow id="Flow_Devolucion_End" sourceRef="Task_RegistrarDevolucion" targetRef="EndEvent_ConDevolucion" />
+    <bpmn:sequenceFlow id="Flow_Rechazo_End" sourceRef="Task_RechazarReclamo" targetRef="EndEvent_SinDevolucion" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Reclamo">
+    <bpmndi:BPMNPlane id="BPMNPlane_Reclamo" bpmnElement="Collaboration_Reclamo">
+      <bpmndi:BPMNShape id="Participant_Reclamo_di" bpmnElement="Participant_Reclamo" isHorizontal="true">
+        <dc:Bounds x="120" y="80" width="1400" height="700" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Cliente_Reclamo_di" bpmnElement="Lane_Cliente_Reclamo" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1360" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Trabajador_Reclamo_di" bpmnElement="Lane_Trabajador_Reclamo" isHorizontal="true">
+        <dc:Bounds x="160" y="250" width="1360" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Supervisor_Reclamo_di" bpmnElement="Lane_Supervisor_Reclamo" isHorizontal="true">
+        <dc:Bounds x="160" y="400" width="1360" height="190" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Sistema_Reclamo_di" bpmnElement="Lane_Sistema_Reclamo" isHorizontal="true">
+        <dc:Bounds x="160" y="590" width="1360" height="190" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="StartEvent_Problema_di" bpmnElement="StartEvent_Problema">
+        <dc:Bounds x="190" y="130" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_DentroPlazo_di" bpmnElement="Gateway_DentroPlazo" isMarkerVisible="true">
+        <dc:Bounds x="270" y="123" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Extemporaneo_di" bpmnElement="EndEvent_Extemporaneo">
+        <dc:Bounds x="370" y="130" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RegistrarReclamo_di" bpmnElement="Task_RegistrarReclamo">
+        <dc:Bounds x="470" y="118" width="140" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ResponderReclamo_di" bpmnElement="Task_ResponderReclamo">
+        <dc:Bounds x="680" y="295" width="140" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Respondio_di" bpmnElement="Gateway_Respondio" isMarkerVisible="true">
+        <dc:Bounds x="880" y="300" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_EscalarRevision_di" bpmnElement="Task_EscalarRevision">
+        <dc:Bounds x="960" y="450" width="140" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RevisarReclamo_di" bpmnElement="Task_RevisarReclamo">
+        <dc:Bounds x="680" y="450" width="160" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_DecisionSupervisor_di" bpmnElement="Gateway_DecisionSupervisor" isMarkerVisible="true">
+        <dc:Bounds x="900" y="455" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RechazarReclamo_di" bpmnElement="Task_RechazarReclamo">
+        <dc:Bounds x="1010" y="450" width="140" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_SinDevolucion_di" bpmnElement="EndEvent_SinDevolucion">
+        <dc:Bounds x="1220" y="462" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_AplicarFalta_di" bpmnElement="Task_AplicarFalta">
+        <dc:Bounds x="960" y="650" width="160" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Sancion_di" bpmnElement="EndEvent_Sancion">
+        <dc:Bounds x="1170" y="662" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RegistrarDevolucion_di" bpmnElement="Task_RegistrarDevolucion">
+        <dc:Bounds x="1160" y="650" width="140" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_ConDevolucion_di" bpmnElement="EndEvent_ConDevolucion">
+        <dc:Bounds x="1340" y="662" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Flow_Problema_Plazo_di" bpmnElement="Flow_Problema_Plazo">
+        <di:waypoint x="226" y="148" /><di:waypoint x="270" y="148" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Plazo_No_di" bpmnElement="Flow_Plazo_No">
+        <di:waypoint x="320" y="148" /><di:waypoint x="370" y="148" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Plazo_Si_di" bpmnElement="Flow_Plazo_Si">
+        <di:waypoint x="295" y="173" /><di:waypoint x="295" y="200" /><di:waypoint x="540" y="200" /><di:waypoint x="540" y="178" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Registrar_Responder_di" bpmnElement="Flow_Registrar_Responder">
+        <di:waypoint x="540" y="178" /><di:waypoint x="540" y="325" /><di:waypoint x="680" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Responder_Gateway_di" bpmnElement="Flow_Responder_Gateway">
+        <di:waypoint x="820" y="325" /><di:waypoint x="880" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Respondio_No_di" bpmnElement="Flow_Respondio_No">
+        <di:waypoint x="905" y="350" /><di:waypoint x="905" y="480" /><di:waypoint x="960" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Respondio_Si_di" bpmnElement="Flow_Respondio_Si">
+        <di:waypoint x="905" y="300" /><di:waypoint x="905" y="270" /><di:waypoint x="760" y="270" /><di:waypoint x="760" y="450" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Escalar_Revisar_di" bpmnElement="Flow_Escalar_Revisar">
+        <di:waypoint x="1030" y="450" /><di:waypoint x="1030" y="420" /><di:waypoint x="840" y="420" /><di:waypoint x="840" y="450" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Revisar_Decision_di" bpmnElement="Flow_Revisar_Decision">
+        <di:waypoint x="840" y="480" /><di:waypoint x="900" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Decision_Falta_di" bpmnElement="Flow_Decision_Falta">
+        <di:waypoint x="925" y="505" /><di:waypoint x="925" y="680" /><di:waypoint x="960" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Decision_Devolucion_di" bpmnElement="Flow_Decision_Devolucion">
+        <di:waypoint x="950" y="480" /><di:waypoint x="1160" y="480" /><di:waypoint x="1160" y="650" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Decision_Improcedente_di" bpmnElement="Flow_Decision_Improcedente">
+        <di:waypoint x="950" y="480" /><di:waypoint x="1010" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Falta_End_di" bpmnElement="Flow_Falta_End">
+        <di:waypoint x="1120" y="680" /><di:waypoint x="1170" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Devolucion_End_di" bpmnElement="Flow_Devolucion_End">
+        <di:waypoint x="1300" y="680" /><di:waypoint x="1340" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Rechazo_End_di" bpmnElement="Flow_Rechazo_End">
+        <di:waypoint x="1150" y="480" /><di:waypoint x="1220" y="480" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

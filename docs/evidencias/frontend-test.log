@@ -1,0 +1,17 @@
+
+> frontend@0.0.0 test
+> ng test --watch=false
+
+Γ¥» Building...
+Γ£ö Building...
+Application bundle generation complete. [13.350 seconds] - 2026-12-12T16:04:41.020Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90mD:/Escritorio/proyecto/arreglalo-ya/frontend[39m
+
+
+[2m Test Files [22m [1m[32m16 passed[39m[22m[90m (16)[39m
+[2m      Tests [22m [1m[32m65 passed[39m[22m[90m (65)[39m
+[2m   Start at [22m 12:04:42
+[2m   Duration [22m 11.84s[2m (environment 77%, setup 9%, transform 5%, tests 5%, import 4%)[22m
+

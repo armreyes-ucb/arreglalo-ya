@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_Verificacion"
+                  targetNamespace="https://arreglalo-ya.example/bpmn"
+                  exporter="Arreglalo Ya"
+                  exporterVersion="1.0">
+  <bpmn:collaboration id="Collaboration_Verificacion">
+    <bpmn:participant id="Participant_Verificacion" name="Arréglalo Ya — verificación del trabajador" processRef="Process_Verificacion" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_Verificacion" name="Verificación del trabajador" isExecutable="false">
+    <bpmn:documentation>Proceso de perfil, carga documental, revisión supervisora y habilitación para ofertar.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_Verificacion">
+      <bpmn:lane id="Lane_Trabajador_Verif" name="Trabajador">
+        <bpmn:flowNodeRef>StartEvent_Trabajador</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CompletarPerfil</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CargarDocumentos</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SubsanarDocumentos</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Supervisor_Verif" name="Supervisor">
+        <bpmn:flowNodeRef>Task_RevisarExpediente</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_DocumentosValidos</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Sistema_Verif" name="Sistema / plataforma">
+        <bpmn:flowNodeRef>Task_ActualizarNivel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_RequisitosOferta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Habilitado</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_NoHabilitado</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_DatosRequeridos</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Rechazado</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="StartEvent_Trabajador" name="Trabajador se registra">
+      <bpmn:outgoing>Flow_Verif_Start_Perfil</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_CompletarPerfil" name="Completar perfil: especialidades y zonas">
+      <bpmn:incoming>Flow_Verif_Start_Perfil</bpmn:incoming>
+      <bpmn:outgoing>Flow_Perfil_Documentos</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_CargarDocumentos" name="Cargar documentos: identidad y antecedentes">
+      <bpmn:incoming>Flow_Perfil_Documentos</bpmn:incoming>
+      <bpmn:incoming>Flow_Subsanar_Documentos</bpmn:incoming>
+      <bpmn:outgoing>Flow_Documentos_Revisar</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_RevisarExpediente" name="Revisar expediente">
+      <bpmn:incoming>Flow_Documentos_Revisar</bpmn:incoming>
+      <bpmn:outgoing>Flow_Revisar_Gateway</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_DocumentosValidos" name="¿Documentos válidos y suficientes?">
+      <bpmn:incoming>Flow_Revisar_Gateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_Validos_Si</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Validos_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="Gateway_ResultadoRevision" name="Resultado de la revisión">
+      <bpmn:incoming>Flow_Validos_No</bpmn:incoming>
+      <bpmn:outgoing>Flow_Resultado_Datos</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Resultado_Rechazo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateThrowEvent id="Event_DatosRequeridos" name="Notificación: requiere datos">
+      <bpmn:incoming>Flow_Resultado_Datos</bpmn:incoming>
+      <bpmn:outgoing>Flow_Datos_Subsanar</bpmn:outgoing>
+    </bpmn:intermediateThrowEvent>
+    <bpmn:endEvent id="EndEvent_Rechazado" name="Expediente rechazado">
+      <bpmn:incoming>Flow_Resultado_Rechazo</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_SubsanarDocumentos" name="Subsanar o reponer documentos">
+      <bpmn:incoming>Flow_Datos_Subsanar</bpmn:incoming>
+      <bpmn:outgoing>Flow_Subsanar_Documentos</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_ActualizarNivel" name="Actualizar nivel de verificación">
+      <bpmn:incoming>Flow_Validos_Si</bpmn:incoming>
+      <bpmn:outgoing>Flow_Nivel_Requisitos</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_RequisitosOferta" name="¿Cumple requisitos para ofertar? (RN10)">
+      <bpmn:incoming>Flow_Nivel_Requisitos</bpmn:incoming>
+      <bpmn:outgoing>Flow_Requisitos_Si</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Requisitos_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="EndEvent_Habilitado" name="Trabajador habilitado para ofertar">
+      <bpmn:incoming>Flow_Requisitos_Si</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_NoHabilitado" name="Verificado, aún no habilitado para ofertar">
+      <bpmn:incoming>Flow_Requisitos_No</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_Verif_Start_Perfil" sourceRef="StartEvent_Trabajador" targetRef="Task_CompletarPerfil" />
+    <bpmn:sequenceFlow id="Flow_Perfil_Documentos" sourceRef="Task_CompletarPerfil" targetRef="Task_CargarDocumentos" />
+    <bpmn:sequenceFlow id="Flow_Documentos_Revisar" sourceRef="Task_CargarDocumentos" targetRef="Task_RevisarExpediente" />
+    <bpmn:sequenceFlow id="Flow_Revisar_Gateway" sourceRef="Task_RevisarExpediente" targetRef="Gateway_DocumentosValidos" />
+    <bpmn:sequenceFlow id="Flow_Validos_Si" name="Sí" sourceRef="Gateway_DocumentosValidos" targetRef="Task_ActualizarNivel" />
+    <bpmn:sequenceFlow id="Flow_Validos_No" name="No" sourceRef="Gateway_DocumentosValidos" targetRef="Gateway_ResultadoRevision" />
+    <bpmn:sequenceFlow id="Flow_Resultado_Datos" name="Requiere datos" sourceRef="Gateway_ResultadoRevision" targetRef="Event_DatosRequeridos" />
+    <bpmn:sequenceFlow id="Flow_Resultado_Rechazo" name="Rechazado" sourceRef="Gateway_ResultadoRevision" targetRef="EndEvent_Rechazado" />
+    <bpmn:sequenceFlow id="Flow_Datos_Subsanar" sourceRef="Event_DatosRequeridos" targetRef="Task_SubsanarDocumentos" />
+    <bpmn:sequenceFlow id="Flow_Subsanar_Documentos" sourceRef="Task_SubsanarDocumentos" targetRef="Task_CargarDocumentos" />
+    <bpmn:sequenceFlow id="Flow_Nivel_Requisitos" sourceRef="Task_ActualizarNivel" targetRef="Gateway_RequisitosOferta" />
+    <bpmn:sequenceFlow id="Flow_Requisitos_Si" name="Sí" sourceRef="Gateway_RequisitosOferta" targetRef="EndEvent_Habilitado" />
+    <bpmn:sequenceFlow id="Flow_Requisitos_No" name="No" sourceRef="Gateway_RequisitosOferta" targetRef="EndEvent_NoHabilitado" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Verificacion">
+    <bpmndi:BPMNPlane id="BPMNPlane_Verificacion" bpmnElement="Collaboration_Verificacion">
+      <bpmndi:BPMNShape id="Participant_Verificacion_di" bpmnElement="Participant_Verificacion" isHorizontal="true">
+        <dc:Bounds x="120" y="80" width="1320" height="620" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Trabajador_Verif_di" bpmnElement="Lane_Trabajador_Verif" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1280" height="200" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Supervisor_Verif_di" bpmnElement="Lane_Supervisor_Verif" isHorizontal="true">
+        <dc:Bounds x="160" y="280" width="1280" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Sistema_Verif_di" bpmnElement="Lane_Sistema_Verif" isHorizontal="true">
+        <dc:Bounds x="160" y="460" width="1280" height="240" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="StartEvent_Trabajador_di" bpmnElement="StartEvent_Trabajador">
+        <dc:Bounds x="190" y="150" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CompletarPerfil_di" bpmnElement="Task_CompletarPerfil">
+        <dc:Bounds x="270" y="138" width="120" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CargarDocumentos_di" bpmnElement="Task_CargarDocumentos">
+        <dc:Bounds x="440" y="138" width="120" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SubsanarDocumentos_di" bpmnElement="Task_SubsanarDocumentos">
+        <dc:Bounds x="720" y="210" width="130" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RevisarExpediente_di" bpmnElement="Task_RevisarExpediente">
+        <dc:Bounds x="610" y="330" width="120" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_DocumentosValidos_di" bpmnElement="Gateway_DocumentosValidos" isMarkerVisible="true">
+        <dc:Bounds x="790" y="335" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_ResultadoRevision_di" bpmnElement="Gateway_ResultadoRevision" isMarkerVisible="true">
+        <dc:Bounds x="900" y="335" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_DatosRequeridos_di" bpmnElement="Event_DatosRequeridos">
+        <dc:Bounds x="1000" y="342" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Rechazado_di" bpmnElement="EndEvent_Rechazado">
+        <dc:Bounds x="1000" y="410" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ActualizarNivel_di" bpmnElement="Task_ActualizarNivel">
+        <dc:Bounds x="880" y="540" width="140" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_RequisitosOferta_di" bpmnElement="Gateway_RequisitosOferta" isMarkerVisible="true">
+        <dc:Bounds x="1070" y="545" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Habilitado_di" bpmnElement="EndEvent_Habilitado">
+        <dc:Bounds x="1200" y="552" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_NoHabilitado_di" bpmnElement="EndEvent_NoHabilitado">
+        <dc:Bounds x="1200" y="640" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Flow_Verif_Start_Perfil_di" bpmnElement="Flow_Verif_Start_Perfil">
+        <di:waypoint x="226" y="168" /><di:waypoint x="270" y="168" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Perfil_Documentos_di" bpmnElement="Flow_Perfil_Documentos">
+        <di:waypoint x="390" y="168" /><di:waypoint x="440" y="168" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Documentos_Revisar_di" bpmnElement="Flow_Documentos_Revisar">
+        <di:waypoint x="560" y="168" /><di:waypoint x="670" y="168" /><di:waypoint x="670" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Revisar_Gateway_di" bpmnElement="Flow_Revisar_Gateway">
+        <di:waypoint x="730" y="360" /><di:waypoint x="790" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Validos_Si_di" bpmnElement="Flow_Validos_Si">
+        <di:waypoint x="815" y="385" /><di:waypoint x="815" y="570" /><di:waypoint x="880" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Validos_No_di" bpmnElement="Flow_Validos_No">
+        <di:waypoint x="840" y="360" /><di:waypoint x="900" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Resultado_Datos_di" bpmnElement="Flow_Resultado_Datos">
+        <di:waypoint x="950" y="360" /><di:waypoint x="1000" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Resultado_Rechazo_di" bpmnElement="Flow_Resultado_Rechazo">
+        <di:waypoint x="925" y="385" /><di:waypoint x="925" y="428" /><di:waypoint x="1000" y="428" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Datos_Subsanar_di" bpmnElement="Flow_Datos_Subsanar">
+        <di:waypoint x="1018" y="342" /><di:waypoint x="1018" y="240" /><di:waypoint x="850" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Subsanar_Documentos_di" bpmnElement="Flow_Subsanar_Documentos">
+        <di:waypoint x="720" y="240" /><di:waypoint x="500" y="240" /><di:waypoint x="500" y="198" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Nivel_Requisitos_di" bpmnElement="Flow_Nivel_Requisitos">
+        <di:waypoint x="1020" y="570" /><di:waypoint x="1070" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Requisitos_Si_di" bpmnElement="Flow_Requisitos_Si">
+        <di:waypoint x="1120" y="570" /><di:waypoint x="1200" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Requisitos_No_di" bpmnElement="Flow_Requisitos_No">
+        <di:waypoint x="1095" y="595" /><di:waypoint x="1095" y="658" /><di:waypoint x="1200" y="658" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

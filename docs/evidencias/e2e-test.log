@@ -1,0 +1,13 @@
+
+> backend@0.0.1 test:e2e
+> vitest run --config ./vitest.config.e2e.ts
+
+
+ RUN  v4.1.12 D:/Escritorio/proyecto/arreglalo-ya/backend
+
+
+ Test Files  5 passed (5)
+      Tests  25 passed (25)
+   Start at  12:23:35
+   Duration  10.69s (transform 8.79s, setup 0ms, import 40.95s, tests 9.24s, environment 1ms)
+
