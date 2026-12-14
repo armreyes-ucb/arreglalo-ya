@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Resumen de modificaciones · Samuel Nostas</title>
+<style>
+  :root{
+    --azul:#0b3b66; --azul2:#0e7490; --cielo:#0ea5e9;
+    --tinta:#1f2937; --suave:#475569; --borde:#cbd5e1;
+    --fondo:#f8fafc; --verde:#059669; --ambar:#d97706; --rojo:#dc2626;
+  }
+  @page{ size:A4; margin:18mm 16mm 16mm; }
+  @page:first{ margin:0; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    font-size:10.1pt; line-height:1.55; color:var(--tinta);
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  h1,h2,h3,h4{ color:var(--azul); margin:0 0 6px; line-height:1.25; }
+  h1.section{ page-break-before:always; font-size:19pt; border-bottom:3px solid var(--cielo); padding-bottom:6px; margin-top:0; }
+  h2{ font-size:13.2pt; margin-top:16px; }
+  h3{ font-size:11.2pt; margin-top:12px; }
+  p{ margin:6px 0 9px; }
+  ul,ol{ margin:6px 0 10px 18px; padding:0; }
+  li{ margin:3px 0; }
+  table{ width:100%; border-collapse:collapse; margin:10px 0 14px; font-size:9.2pt; }
+  th{ background:var(--azul); color:#fff; text-align:left; padding:7px 8px; font-weight:600; }
+  td{ border:1px solid var(--borde); padding:6px 8px; vertical-align:top; }
+  tr:nth-child(even) td{ background:var(--fondo); }
+  code{ font-family:"Cascadia Code",Consolas,"Courier New",monospace; font-size:8.7pt; background:#eef2f7; padding:1px 4px; border-radius:3px; }
+  pre{ background:var(--fondo); border-left:4px solid var(--cielo); padding:10px 12px; font-family:"Cascadia Code",Consolas,"Courier New",monospace; font-size:8.2pt; line-height:1.45; white-space:pre-wrap; word-break:break-word; page-break-inside:avoid; }
+  pre code{ background:none; padding:0; font-size:inherit; }
+  .note,.warning,.success{ padding:9px 12px; border-radius:4px; margin:10px 0; font-size:9.4pt; page-break-inside:avoid; }
+  .note{ background:#eff6ff; border-left:4px solid #2563eb; }
+  .warning{ background:#fffbeb; border-left:4px solid var(--ambar); }
+  .success{ background:#ecfdf5; border-left:4px solid var(--verde); }
+  .small{ font-size:8.8pt; color:var(--suave); }
+  .badge{ display:inline-block; padding:1px 6px; border-radius:999px; font-size:7.8pt; font-weight:700; }
+  .ok{ background:#d1fae5; color:#065f46; }
+  .mid{ background:#fef3c7; color:#92400e; }
+  .no{ background:#fee2e2; color:#991b1b; }
+  .cards{ display:grid; grid-template-columns:repeat(4,1fr); gap:3mm; margin:6mm 0; }
+  .card{ border:1px solid var(--borde); border-radius:5px; padding:4mm; text-align:center; background:var(--fondo); }
+  .card .value{ font-size:16pt; font-weight:700; color:var(--azul); display:block; }
+  .card .label{ font-size:7.8pt; color:var(--suave); text-transform:uppercase; letter-spacing:.4px; }
+  .cover{ height:297mm; background:linear-gradient(135deg,#0b3b66 0%,#0e7490 100%); color:#fff; padding:26mm 22mm; position:relative; page-break-after:always; }
+  .cover h1{ color:#fff; font-size:33pt; margin:0 0 4mm; }
+  .cover h2{ color:#bae6fd; font-size:14.5pt; font-weight:400; margin:0 0 10mm; }
+  .cover .kicker{ text-transform:uppercase; letter-spacing:2px; font-size:9.5pt; color:#bae6fd; }
+  .cover .meta{ display:grid; grid-template-columns:1fr 1fr; gap:4mm 10mm; margin-top:24mm; font-size:10pt; }
+  .cover .meta span{ display:block; color:#bae6fd; font-size:8pt; text-transform:uppercase; letter-spacing:1px; }
+  .cover .meta strong{ font-size:10.5pt; }
+  .cover .footer{ position:absolute; bottom:18mm; left:22mm; right:22mm; border-top:1px solid rgba(255,255,255,.35); padding-top:4mm; font-size:8.3pt; color:#e0f2fe; }
+  .toc{ columns:2; column-gap:12mm; }
+  .toc div{ break-inside:avoid; margin:2mm 0; font-size:9.4pt; }
+  .toc .num{ display:inline-block; width:8mm; color:#0284c7; font-weight:700; }
+  figure{ margin:10px 0 14px; page-break-inside:avoid; }
+  figcaption{ font-size:8.4pt; color:var(--suave); text-align:center; margin-top:4px; }
+</style>
+</head>
+<body>
+
+<!-- PORTADA -->
+<div class="cover">
+  <div class="kicker">Proyecto Arréglalo Ya · Documentación de cambios</div>
+  <h1>Resumen de<br>modificaciones</h1>
+  <h2>Sistema de alertas para solicitudes sin ofertas<br>y OTP robusta para el registro de usuarios</h2>
+  <div class="meta">
+    <div><span>Autor</span><strong>Samuel Nostas</strong></div>
+    <div><span>Rol</span><strong>Backend · Autenticación / Alertas</strong></div>
+    <div><span>Repositorio</span><strong>github.com/armreyes-ucb/arreglalo-ya</strong></div>
+    <div><span>Ramas</span><strong>feature/samuel-nostas<br>feature/samuel-nostas-otp</strong></div>
+    <div><span>Commits</span><strong>9f5ecd5 · 15975ce · 4556dd0 · 9a6d5ea</strong></div>
+    <div><span>Fecha</span><strong>14 de diciembre de 2026</strong></div>
+    <div><span>Versión</span><strong>1.0</strong></div>
+    <div><span>Base OTP</span><strong>main @ 625facc</strong></div>
+  </div>
+  <div class="footer">
+    Documento explicativo de las modificaciones realizadas. Incluye ubicación en el código,
+    propósito de cada cambio, reglas de negocio, pruebas y evidencias. El canal SMS se mantiene
+    simulado; la lógica del OTP es real.
+  </div>
+</div>
+
+<!-- RESUMEN -->
+<h1 class="section">Resumen ejecutivo</h1>
+<p>
+  A lo largo del proyecto se realizaron dos modificaciones principales. La primera incorpora un
+  <strong>sistema de alertas para solicitudes publicadas que permanecen sin ofertas</strong> durante un
+  periodo configurable, con la posibilidad de ampliar el plazo de recepción de propuestas. La segunda
+  robustece el <strong>OTP de registro de usuarios</strong>, con expiración, límite de intentos,
+  invalidación del código anterior, registro de envíos y control de visibilidad del código.
+</p>
+
+<div class="cards">
+  <div class="card"><span class="value">2</span><span class="label">Modificaciones principales</span></div>
+  <div class="card"><span class="value">2</span><span class="label">Ramas de trabajo</span></div>
+  <div class="card"><span class="value">266</span><span class="label">Pruebas unitarias backend</span></div>
+  <div class="card"><span class="value">25</span><span class="label">Pruebas e2e</span></div>
+</div>
+
+<h2>Dónde se hizo cada cambio</h2>
+<table>
+  <thead><tr><th style="width:22%">Capa</th><th>Alertas sin ofertas</th><th>OTP robusta</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><strong>Base de datos</strong></td>
+      <td><code>backend/database/alertas-sin-ofertas.sql</code>: tablas, columnas e índice único parcial.</td>
+      <td>Sin cambios de esquema; los códigos son temporales en memoria.</td>
+    </tr>
+    <tr>
+      <td><strong>Backend</strong></td>
+      <td><code>backend/src/alertas/</code>, entidades, módulo y registro en <code>app.module.ts</code>.</td>
+      <td><code>backend/src/auth/sms-verification.service.ts</code>, <code>otp-visibility.ts</code> y <code>auth.service.ts</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Frontend</strong></td>
+      <td>Panel y página de alertas, modal de ampliación, configuración del periodo en administración y enlace en la barra.</td>
+      <td>Sin cambios: la pantalla de registro ya mostraba <code>codigo_desarrollo</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Pruebas</strong></td>
+      <td><code>alertas.service.spec.ts</code> y pruebas del proyecto al cierre de la rama.</td>
+      <td>Pruebas de expiración, intentos, invalidación, auditoría y visibilidad; suite completa.</td>
+    </tr>
+    <tr>
+      <td><strong>Documentación</strong></td>
+      <td>Guion de demostración de la funcionalidad.</td>
+      <td>PDF, HTML, Markdown, evidencias y documento de Google con la parte de Samuel.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="success">
+  <strong>Resultado:</strong> ambas modificaciones quedaron implementadas, probadas y documentadas.
+  La rama de OTP se apoya en <code>main</code> en el commit <code>625facc</code>; la rama de alertas
+  se conserva por separado en <code>feature/samuel-nostas</code>.
+</div>
+
+<h2>Índice</h2>
+<div class="toc">
+  <div><span class="num">1</span> Contexto y organización del trabajo</div>
+  <div><span class="num">2</span> Modificación 1: alertas sin ofertas</div>
+  <div><span class="num">3</span> Base de datos de alertas</div>
+  <div><span class="num">4</span> Backend de alertas</div>
+  <div><span class="num">5</span> Frontend de alertas</div>
+  <div><span class="num">6</span> Modificación 2: OTP robusta</div>
+  <div><span class="num">7</span> Seguridad y visibilidad del OTP</div>
+  <div><span class="num">8</span> Pruebas y evidencias</div>
+  <div><span class="num">9</span> Documentación y Git</div>
+  <div><span class="num">10</span> Cómo verificar los cambios</div>
+  <div><span class="num">11</span> Resumen de archivos</div>
+</div>
+
+<!-- 1. CONTEXTO -->
+<h1 class="section">1. Contexto y organización del trabajo</h1>
+<p>
+  El proyecto <strong>Arréglalo Ya</strong> es una aplicación web para conectar clientes con técnicos
+  verificados. El backend está desarrollado con NestJS y TypeScript, el frontend con Angular y la
+  persistencia se realiza en PostgreSQL mediante TypeORM. Las modificaciones descritas en este documento
+  corresponden al trabajo individual de Samuel Nostas.
+</p>
+
+<h2>1.1 Ramas y commits</h2>
+<table>
+  <thead><tr><th style="width:28%">Rama</th><th>Contenido</th><th style="width:26%">Commits</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><code>feature/samuel-nostas</code></td>
+      <td>Sistema de alertas para solicitudes sin ofertas, ampliación de plazo, panel de supervisión y cambio de ubicación a Cochabamba.</td>
+      <td><code>9f5ecd5</code> (backend)<br><code>15975ce</code> (frontend)</td>
+    </tr>
+    <tr>
+      <td><code>feature/samuel-nostas-otp</code></td>
+      <td>OTP robusta: expiración, intentos, invalidación, auditoría, visibilidad controlada, pruebas y documentación.</td>
+      <td><code>4556dd0</code> (implementación y pruebas)<br><code>9a6d5ea</code> (documentación y evidencias)</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <strong>Separación de ramas:</strong> la rama de OTP se creó desde <code>main</code> en el commit
+  <code>625facc</code>, según la regla del trabajo final. La rama de alertas se mantiene independiente y
+  no se mezcló con la de OTP. Cada una tiene sus propios commits y su propio alcance.
+</div>
+
+<h2>1.2 Herramientas y versiones</h2>
+<table>
+  <thead><tr><th>Componente</th><th>Versión</th></tr></thead>
+  <tbody>
+    <tr><td>Node.js</td><td>24.20.0</td></tr>
+    <tr><td>npm</td><td>12.2.3</td></tr>
+    <tr><td>PostgreSQL</td><td>19.0</td></tr>
+    <tr><td>NestJS</td><td>12.0.1</td></tr>
+    <tr><td>Angular</td><td>22.2</td></tr>
+    <tr><td>TypeORM</td><td>1.1.2</td></tr>
+    <tr><td>TypeScript</td><td>6.0.2</td></tr>
+  </tbody>
+</table>
+
+<!-- 2. ALERTAS -->
+<h1 class="section">2. Modificación 1: alertas para solicitudes sin ofertas</h1>
+
+<h2>2.1 Problema y objetivo</h2>
+<p>
+  Una solicitud publicada puede permanecer abierta sin recibir ninguna oferta. En ese caso, el cliente
+  no recibe propuestas y el supervisor no tiene una señal clara para intervenir. La modificación agrega
+  un mecanismo configurable que detecta esa situación, genera una alerta persistente y permite ampliar
+  el plazo de recepción de propuestas.
+</p>
+
+<h2>2.2 Flujo funcional</h2>
+<figure>
+<svg viewBox="0 0 760 150" width="100%" role="img" aria-label="Flujo de alertas sin ofertas">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect x="10" y="40" width="132" height="62" rx="8" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="76" y="63" font-size="10" fill="#1f2937" text-anchor="middle" font-weight="600">Solicitud publicada</text>
+  <text x="76" y="79" font-size="8.5" fill="#475569" text-anchor="middle">abierta y sin ofertas</text>
+
+  <rect x="166" y="40" width="132" height="62" rx="8" fill="#eff6ff" stroke="#2563eb"/>
+  <text x="232" y="63" font-size="10" fill="#1f2937" text-anchor="middle" font-weight="600">Periodo vencido</text>
+  <text x="232" y="79" font-size="8.5" fill="#475569" text-anchor="middle">configurable en minutos</text>
+
+  <rect x="322" y="40" width="132" height="62" rx="8" fill="#fffbeb" stroke="#d97706"/>
+  <text x="388" y="63" font-size="10" fill="#92400e" text-anchor="middle" font-weight="600">Alerta ACTIVA</text>
+  <text x="388" y="79" font-size="8.5" fill="#92400e" text-anchor="middle">visible para el supervisor</text>
+
+  <rect x="478" y="40" width="132" height="62" rx="8" fill="#fef2f2" stroke="#dc2626"/>
+  <text x="544" y="63" font-size="10" fill="#991b1b" text-anchor="middle" font-weight="600">Ampliar plazo</text>
+  <text x="544" y="79" font-size="8.5" fill="#991b1b" text-anchor="middle">modal + validaciones</text>
+
+  <rect x="634" y="40" width="116" height="62" rx="8" fill="#ecfdf5" stroke="#059669"/>
+  <text x="692" y="63" font-size="10" fill="#065f46" text-anchor="middle" font-weight="600">RESUELTA</text>
+  <text x="692" y="79" font-size="8.5" fill="#047857" text-anchor="middle">nuevo vencimiento</text>
+
+  <line x1="142" y1="71" x2="164" y2="71" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="298" y1="71" x2="320" y2="71" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="454" y1="71" x2="476" y2="71" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="610" y1="71" x2="632" y2="71" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+</svg>
+<figcaption>Figura 1. Ciclo de una alerta: detección, generación, ampliación y resolución.</figcaption>
+</figure>
+
+<ol>
+  <li>El cliente publica una solicitud en estado <code>PUBLICADA</code> y sin ofertas.</li>
+  <li>El sistema mide el tiempo desde la creación o desde la última ampliación.</li>
+  <li>Si se supera el periodo configurable, crea una alerta en estado <code>ACTIVA</code>.</li>
+  <li>El supervisor ve la alerta en el panel y puede ampliar el plazo.</li>
+  <li>Al ampliar, la solicitud actualiza <code>vence_en</code>, se registra <code>ultima_ampliacion_en</code> y la alerta pasa a <code>RESUELTA</code>.</li>
+  <li>Si la solicitud recibe ofertas o cambia de estado, la alerta también se resuelve automáticamente.</li>
+</ol>
+
+<h2>2.3 Decisión de diseño</h2>
+<p>
+  El periodo se expresa en <strong>minutos</strong> para facilitar las pruebas con valores bajos
+  (por ejemplo, 1 minuto) y se guarda en una tabla de una sola fila. Las alertas se persisten con estado
+  <code>ACTIVA</code> o <code>RESUELTA</code> y un índice único parcial garantiza que una solicitud no
+  tenga dos alertas activas al mismo tiempo. La detección corre al listar las alertas y también mediante
+  un cron cada 5 minutos.
+</p>
+
+<!-- 3. BD ALERTAS -->
+<h1 class="section">3. Base de datos de alertas</h1>
+<p>
+  El script <code>backend/database/alertas-sin-ofertas.sql</code> es idempotente y contiene todos los
+  cambios de esquema. Se ejecutó sobre PostgreSQL y las tablas quedaron creadas en la base local
+  <code>arreglalo_ya_db</code>.
+</p>
+
+<h2>3.1 Cambios en la tabla <code>solicitud</code></h2>
+<table>
+  <thead><tr><th style="width:30%">Columna</th><th>Tipo</th><th>Propósito</th></tr></thead>
+  <tbody>
+    <tr><td><code>vence_en</code></td><td><code>timestamp</code></td><td>Fecha límite de recepción de propuestas. Se crea si no existe y se completa con <code>creada_en + 30 días</code> para registros previos.</td></tr>
+    <tr><td><code>ultima_ampliacion_en</code></td><td><code>timestamp</code>, nullable</td><td>Momento de la última ampliación. Se usa para reiniciar el conteo del periodo y no regenerar una alerta inmediatamente.</td></tr>
+  </tbody>
+</table>
+
+<h2>3.2 Tabla <code>configuracion_alerta_sin_ofertas</code></h2>
+<table>
+  <thead><tr><th style="width:30%">Columna</th><th>Tipo</th><th>Descripción</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td><code>integer</code> PK</td><td>Fila única con <code>id = 1</code>.</td></tr>
+    <tr><td><code>minutos_sin_ofertas</code></td><td><code>integer</code></td><td>Periodo configurable. Restricción <code>CHECK (minutos_sin_ofertas &gt; 0)</code>.</td></tr>
+    <tr><td><code>actualizada_en</code></td><td><code>timestamp</code></td><td>Última actualización del periodo.</td></tr>
+    <tr><td><code>actualizado_por</code></td><td><code>uuid</code></td><td>Usuario que realizó el cambio.</td></tr>
+  </tbody>
+</table>
+
+<h2>3.3 Tabla <code>alerta_solicitud_sin_ofertas</code></h2>
+<table>
+  <thead><tr><th style="width:30%">Columna</th><th>Tipo</th><th>Descripción</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td><code>uuid</code> PK</td><td>Identificador de la alerta.</td></tr>
+    <tr><td><code>solicitud_id</code></td><td><code>uuid</code> FK</td><td>Relación con <code>solicitud</code>; eliminación en cascada.</td></tr>
+    <tr><td><code>estado</code></td><td><code>estado_alerta</code></td><td>Valores <code>ACTIVA</code> o <code>RESUELTA</code>.</td></tr>
+    <tr><td><code>minutos_configurados</code></td><td><code>integer</code></td><td>Periodo vigente al momento de crear la alerta.</td></tr>
+    <tr><td><code>vence_en_original</code></td><td><code>timestamp</code></td><td>Vencimiento que tenía la solicitud cuando se creó la alerta.</td></tr>
+    <tr><td><code>creada_en</code></td><td><code>timestamp</code></td><td>Fecha de generación de la alerta.</td></tr>
+    <tr><td><code>resuelta_en</code></td><td><code>timestamp</code></td><td>Fecha de resolución.</td></tr>
+    <tr><td><code>resuelta_por</code></td><td><code>uuid</code></td><td>Usuario que resolvió la alerta.</td></tr>
+  </tbody>
+</table>
+
+<h2>3.4 Restricciones</h2>
+<ul>
+  <li>Tipo enum <code>estado_alerta</code> con <code>ACTIVA</code> y <code>RESUELTA</code>.</li>
+  <li>Índice único parcial <code>ux_alerta_sin_ofertas_activa</code> sobre <code>solicitud_id</code> cuando <code>estado = 'ACTIVA'</code>.</li>
+  <li>Índice <code>ix_alerta_sin_ofertas_estado</code> sobre <code>(estado, creada_en)</code>.</li>
+</ul>
+
+<!-- 4. BACKEND ALERTAS -->
+<h1 class="section">4. Backend de alertas</h1>
+
+<h2>4.1 Servicio</h2>
+<p>
+  El archivo <code>backend/src/alertas/alertas.service.ts</code> contiene la lógica principal. Sus
+  responsabilidades son:
+</p>
+<ul>
+  <li>Leer y actualizar la configuración del periodo, validando que sea un entero mayor a cero.</li>
+  <li>Detectar solicitudes abiertas sin ofertas y crear las alertas faltantes.</li>
+  <li>Resolver alertas cuando la solicitud recibe ofertas, cambia de estado o deja de cumplir la condición.</li>
+  <li>Listar las alertas activas con los datos de la solicitud y la zona.</li>
+  <li>Ampliar el plazo dentro de una transacción con bloqueo pesimista.</li>
+  <li>Ejecutar la sincronización mediante un cron cada 5 minutos.</li>
+</ul>
+
+<h2>4.2 Endpoints</h2>
+<table>
+  <thead><tr><th style="width:38%">Método y ruta</th><th>Uso</th><th style="width:20%">Acceso</th></tr></thead>
+  <tbody>
+    <tr><td><code>GET /admin/alertas-sin-ofertas</code></td><td>Obtiene el periodo configurable.</td><td>SUPERADMIN</td></tr>
+    <tr><td><code>PUT /admin/alertas-sin-ofertas</code></td><td>Actualiza el periodo. Cuerpo: <code>{ "minutos_sin_ofertas": 60 }</code>.</td><td>SUPERADMIN</td></tr>
+    <tr><td><code>GET /supervision/alertas-sin-ofertas</code></td><td>Detecta y lista las alertas activas.</td><td>SUPERVISOR / SUPERADMIN</td></tr>
+    <tr><td><code>POST /supervision/alertas-sin-ofertas/:solicitudId/ampliar-plazo</code></td><td>Amplía el plazo. Cuerpo: <code>{ "nueva_fecha": "2026-12-31T18:00:00.000Z" }</code>.</td><td>SUPERVISOR / SUPERADMIN</td></tr>
+  </tbody>
+</table>
+
+<h2>4.3 Validaciones de la ampliación</h2>
+<ol>
+  <li>El usuario debe ser supervisor o superadministrador.</li>
+  <li>La fecha debe ser una fecha válida.</li>
+  <li>La solicitud debe existir.</li>
+  <li>La solicitud debe seguir abierta (publicada o con ofertas, sin trabajador confirmado).</li>
+  <li>La solicitud debe tener cero ofertas.</li>
+  <li>La nueva fecha debe ser posterior a la fecha actual.</li>
+  <li>La nueva fecha debe ser posterior al plazo vigente.</li>
+</ol>
+<p>
+  Si todas las validaciones se cumplen, se actualiza <code>vence_en</code>, se marca
+  <code>ultima_ampliacion_en</code> y las alertas activas de la solicitud pasan a <code>RESUELTA</code>
+  con <code>resuelta_en</code> y <code>resuelta_por</code>.
+</p>
+
+<h2>4.4 Archivos del módulo</h2>
+<table>
+  <thead><tr><th style="width:46%">Archivo</th><th>Función</th></tr></thead>
+  <tbody>
+    <tr><td><code>backend/src/alertas/alertas.service.ts</code></td><td>Lógica de configuración, detección, listado, ampliación y cron.</td></tr>
+    <tr><td><code>backend/src/alertas/alertas.controller.ts</code></td><td>Endpoints de supervisión.</td></tr>
+    <tr><td><code>backend/src/alertas/alertas-admin.controller.ts</code></td><td>Endpoints de configuración para el superadmin.</td></tr>
+    <tr><td><code>backend/src/alertas/alertas.module.ts</code></td><td>Módulo NestJS; se registra en <code>app.module.ts</code>.</td></tr>
+    <tr><td><code>backend/src/alertas/dto/</code></td><td>DTO de configuración y de ampliación.</td></tr>
+    <tr><td><code>backend/src/alertas/interfaces/</code></td><td>Contratos de respuesta.</td></tr>
+    <tr><td><code>backend/src/entities/alerta-solicitud.entity.ts</code></td><td>Entidad de la tabla de alertas.</td></tr>
+    <tr><td><code>backend/src/entities/configuracion-alerta.entity.ts</code></td><td>Entidad de la tabla de configuración.</td></tr>
+    <tr><td><code>backend/src/entities/solicitud.entity.ts</code></td><td>Se agregó <code>ultimaAmpliacionEn</code>.</td></tr>
+    <tr><td><code>backend/src/common/enums/estado-alerta.enum.ts</code></td><td>Enum <code>Activa</code> / <code>Resuelta</code>.</td></tr>
+    <tr><td><code>backend/src/alertas/alertas.service.spec.ts</code></td><td>Pruebas del servicio.</td></tr>
+  </tbody>
+</table>
+
+<!-- 5. FRONTEND ALERTAS -->
+<h1 class="section">5. Frontend de alertas</h1>
+<p>
+  La interfaz se integró con el backend mediante los servicios de Angular. No se usaron datos estáticos
+  para las alertas ni para la configuración: todo se obtiene de la API.
+</p>
+
+<h2>5.1 Administración del periodo</h2>
+<p>
+  En <code>frontend/src/app/features/admin/configuracion.ts</code> se agregó una tarjeta titulada
+  “Alertas de solicitudes sin ofertas”. Permite ver el valor actual, editarlo y guardarlo. La
+  actualización se envía a <code>PUT /admin/alertas-sin-ofertas</code> y se valida que el valor sea un
+  entero mayor a cero.
+</p>
+
+<h2>5.2 Panel del supervisor</h2>
+<ul>
+  <li><code>frontend/src/app/features/supervisor/panel.ts</code>: muestra un indicador con el número de solicitudes sin ofertas y un acceso al panel.</li>
+  <li><code>frontend/src/app/features/supervisor/alertas-sin-ofertas.ts</code>: página con la tabla de alertas, tiempo de espera, vencimiento y botón “Ampliar plazo”.</li>
+  <li>El botón abre un modal con un campo de fecha y hora, validaciones y mensajes de error.</li>
+  <li>Al confirmar, se llama a <code>POST /supervision/alertas-sin-ofertas/:id/ampliar-plazo</code> y se recarga el listado.</li>
+</ul>
+
+<h2>5.3 Otros archivos modificados</h2>
+<table>
+  <thead><tr><th style="width:46%">Archivo</th><th>Cambio</th></tr></thead>
+  <tbody>
+    <tr><td><code>frontend/src/app/core/supervision.service.ts</code></td><td>Métodos <code>listarAlertasSinOfertas</code> y <code>ampliarPlazo</code>.</td></tr>
+    <tr><td><code>frontend/src/app/core/admin.service.ts</code></td><td>Métodos para leer y actualizar la configuración de alertas.</td></tr>
+    <tr><td><code>frontend/src/app/core/models.ts</code></td><td>Interfaces de configuración, alerta y resultado de ampliación.</td></tr>
+    <tr><td><code>frontend/src/app/app.routes.ts</code></td><td>Ruta <code>/supervisor/alertas-sin-ofertas</code>.</td></tr>
+    <tr><td><code>frontend/src/app/shared/navbar.ts</code></td><td>Enlace “Sin ofertas” para el supervisor.</td></tr>
+    <tr><td><code>frontend/src/app/shared/footer.ts</code></td><td>Cambio de “La Paz, Bolivia” a “Cochabamba, Bolivia”.</td></tr>
+    <tr><td><code>frontend/src/app/features/public/home.ts</code></td><td>Cambio de “Técnicos verificados en La Paz” a “Cochabamba”.</td></tr>
+    <tr><td><code>frontend/angular.json</code></td><td>Ajuste generado por Angular CLI (analytics).</td></tr>
+  </tbody>
+</table>
+
+<h2>5.4 Pruebas de la modificación de alertas</h2>
+<p>
+  El servicio de alertas cuenta con pruebas unitarias para la configuración, la detección de solicitudes
+  sin ofertas, la resolución automática y la ampliación del plazo. Al cierre de la rama se ejecutaron
+  las pruebas del backend y del frontend, y ambos builds quedaron correctos. Las 25 pruebas e2e del
+  proyecto se incorporaron posteriormente a <code>main</code> en el commit <code>625facc</code> y se
+  ejecutaron en la rama de OTP.
+</p>
+
+<!-- 6. OTP -->
+<h1 class="section">6. Modificación 2: OTP robusta</h1>
+
+<h2>6.1 Problema y objetivo</h2>
+<p>
+  El registro de usuarios necesita validar el teléfono con un código de un solo uso. La implementación
+  anterior generaba códigos, pero usaba 10 minutos de vigencia, 5 intentos, no registraba los envíos y
+  podía exponer el código si <code>NODE_ENV</code> no estaba definido. La modificación convierte el
+  servicio en una OTP robusta, manteniendo el canal SMS como simulado.
+</p>
+
+<h2>6.2 Reglas implementadas</h2>
+<table>
+  <thead><tr><th style="width:30%">Regla</th><th>Implementación</th></tr></thead>
+  <tbody>
+    <tr><td>Código de 6 dígitos</td><td><code>crypto.randomInt(0, 1_000_000)</code> con relleno de ceros.</td></tr>
+    <tr><td>Expiración de 5 minutos</td><td><code>EXPIRACION_MS = 5 * 60 * 1000</code>.</td></tr>
+    <tr><td>Máximo 3 intentos</td><td><code>MAX_INTENTOS = 3</code>; al tercer fallo se invalida.</td></tr>
+    <tr><td>Un código por teléfono</td><td><code>Map&lt;string, CodigoVerificacion&gt;</code> en memoria.</td></tr>
+    <tr><td>Invalidar el anterior</td><td><code>this.codigos.delete(telefono)</code> antes de guardar el nuevo.</td></tr>
+    <tr><td>Registro de envíos</td><td>Arreglo <code>EnvioOtp[]</code> con teléfono, fecha, resultado y canal.</td></tr>
+    <tr><td>Visibilidad controlada</td><td><code>debeMostrarCodigoOtp()</code>: development, demo o <code>OTP_MOSTRAR_CODIGO=true</code>.</td></tr>
+    <tr><td>Producción</td><td>El código y el motivo nunca se devuelven, ni con el flag activo.</td></tr>
+  </tbody>
+</table>
+
+<h2>6.3 Flujo de estados</h2>
+<figure>
+<svg viewBox="0 0 760 230" width="100%" role="img" aria-label="Estados del OTP">
+  <defs>
+    <marker id="v" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#059669"/></marker>
+    <marker id="r" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#dc2626"/></marker>
+    <marker id="am" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#d97706"/></marker>
+    <marker id="g" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#475569"/></marker>
+  </defs>
+  <circle cx="35" cy="115" r="12" fill="#0b3b66"/>
+  <text x="35" y="143" font-size="9" fill="#475569" text-anchor="middle">inicio</text>
+  <rect x="75" y="90" width="120" height="50" rx="8" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="135" y="111" font-size="10" fill="#1f2937" text-anchor="middle" font-weight="600">Sin código</text>
+  <text x="135" y="127" font-size="8.5" fill="#475569" text-anchor="middle">no hay OTP vigente</text>
+  <rect x="270" y="78" width="165" height="74" rx="8" fill="#eff6ff" stroke="#2563eb"/>
+  <text x="352" y="100" font-size="10" fill="#1f2937" text-anchor="middle" font-weight="600">Código activo</text>
+  <text x="352" y="116" font-size="8.5" fill="#475569" text-anchor="middle">6 dígitos · 5 minutos</text>
+  <text x="352" y="131" font-size="8.5" fill="#475569" text-anchor="middle">3 intentos · 1 por teléfono</text>
+  <rect x="530" y="18" width="200" height="46" rx="8" fill="#ecfdf5" stroke="#059669"/>
+  <text x="630" y="39" font-size="10" fill="#065f46" text-anchor="middle" font-weight="600">Validado</text>
+  <text x="630" y="54" font-size="8.5" fill="#047857" text-anchor="middle">se consume y crea el usuario</text>
+  <rect x="530" y="92" width="200" height="46" rx="8" fill="#fffbeb" stroke="#d97706"/>
+  <text x="630" y="113" font-size="10" fill="#92400e" text-anchor="middle" font-weight="600">Reemplazado</text>
+  <text x="630" y="128" font-size="8.5" fill="#92400e" text-anchor="middle">nuevo código invalida el anterior</text>
+  <rect x="530" y="166" width="200" height="46" rx="8" fill="#fef2f2" stroke="#dc2626"/>
+  <text x="630" y="187" font-size="10" fill="#991b1b" text-anchor="middle" font-weight="600">Expirado / bloqueado</text>
+  <text x="630" y="202" font-size="8.5" fill="#991b1b" text-anchor="middle">5 minutos o 3 fallos</text>
+  <line x1="47" y1="115" x2="73" y2="115" stroke="#475569" stroke-width="1.5" marker-end="url(#g)"/>
+  <line x1="195" y1="115" x2="268" y2="115" stroke="#475569" stroke-width="1.5" marker-end="url(#g)"/>
+  <text x="232" y="106" font-size="8.5" fill="#475569" text-anchor="middle">solicitar</text>
+  <line x1="435" y1="100" x2="528" y2="48" stroke="#059669" stroke-width="1.5" marker-end="url(#v)"/>
+  <text x="470" y="66" font-size="8.5" fill="#047857" text-anchor="middle">código correcto</text>
+  <line x1="435" y1="115" x2="528" y2="115" stroke="#d97706" stroke-width="1.5" marker-end="url(#am)"/>
+  <text x="480" y="106" font-size="8.5" fill="#92400e" text-anchor="middle">nuevo pedido</text>
+  <line x1="435" y1="132" x2="528" y2="188" stroke="#dc2626" stroke-width="1.5" marker-end="url(#r)"/>
+  <text x="478" y="177" font-size="8.5" fill="#991b1b" text-anchor="middle">5 min / 3 fallos</text>
+</svg>
+<figcaption>Figura 2. Ciclo de vida de un código OTP.</figcaption>
+</figure>
+
+<h2>6.4 Archivos modificados</h2>
+<table>
+  <thead><tr><th style="width:44%">Archivo</th><th>Cambio</th></tr></thead>
+  <tbody>
+    <tr><td><code>backend/src/auth/sms-verification.service.ts</code></td><td>5 minutos, 3 intentos, invalidación explícita, auditoría de envíos y log condicionado al entorno.</td></tr>
+    <tr><td><code>backend/src/auth/otp-visibility.ts</code> (nuevo)</td><td>Función <code>debeMostrarCodigoOtp()</code>.</td></tr>
+    <tr><td><code>backend/src/auth/auth.service.ts</code></td><td>Expone <code>codigo_desarrollo</code> y <code>motivo_desarrollo</code> solo cuando corresponde.</td></tr>
+    <tr><td><code>backend/src/auth/interfaces/solicitar-codigo-response.interface.ts</code></td><td>Agrega <code>motivo_desarrollo</code>.</td></tr>
+    <tr><td><code>backend/.env.example</code></td><td>Documenta <code>NODE_ENV</code> y <code>OTP_MOSTRAR_CODIGO</code>.</td></tr>
+    <tr><td><code>backend/src/auth/sms-verification.service.spec.ts</code></td><td>Pruebas del ciclo completo del código.</td></tr>
+    <tr><td><code>backend/src/auth/otp-visibility.spec.ts</code> (nuevo)</td><td>Pruebas de visibilidad por entorno.</td></tr>
+    <tr><td><code>backend/src/auth/auth.service.spec.ts</code></td><td>Pruebas de exposición en desarrollo y ocultamiento en producción.</td></tr>
+  </tbody>
+</table>
+
+<!-- 7. SEGURIDAD OTP -->
+<h1 class="section">7. Seguridad y visibilidad del OTP</h1>
+
+<h2>7.1 Regla de visibilidad</h2>
+<table>
+  <thead><tr><th>Entorno / configuración</th><th>Código en la respuesta</th><th>Motivo</th></tr></thead>
+  <tbody>
+    <tr><td><code>NODE_ENV=development</code></td><td><span class="badge ok">Sí</span></td><td>Entorno de desarrollo.</td></tr>
+    <tr><td><code>NODE_ENV=demo</code></td><td><span class="badge ok">Sí</span></td><td>Entorno de demostración.</td></tr>
+    <tr><td><code>OTP_MOSTRAR_CODIGO=true</code></td><td><span class="badge ok">Sí</span></td><td>Flag explícito (excepto producción).</td></tr>
+    <tr><td><code>NODE_ENV=test</code> o sin definir</td><td><span class="badge no">No</span></td><td>No es un entorno de demo.</td></tr>
+    <tr><td><code>NODE_ENV=production</code></td><td><span class="badge no">No</span></td><td>Nunca, aunque el flag esté activo.</td></tr>
+  </tbody>
+</table>
+
+<h2>7.2 Contrato de respuesta</h2>
+<table>
+  <thead><tr><th>Campo</th><th>Desarrollo / demo</th><th>Producción</th></tr></thead>
+  <tbody>
+    <tr><td><code>mensaje</code></td><td>Sí</td><td>Sí</td></tr>
+    <tr><td><code>expira_en_segundos</code></td><td>300</td><td>300</td></tr>
+    <tr><td><code>codigo_desarrollo</code></td><td>Sí</td><td>No</td></tr>
+    <tr><td><code>motivo_desarrollo</code></td><td>Sí</td><td>No</td></tr>
+  </tbody>
+</table>
+
+<div class="warning">
+  <strong>Fuga corregida:</strong> la condición anterior era <code>NODE_ENV !== 'production'</code>. Si
+  <code>NODE_ENV</code> no estaba definido o era <code>test</code>, el código se devolvía. La nueva
+  regla usa una lista blanca explícita y bloquea producción de forma absoluta.
+</div>
+
+<h2>7.3 Limitaciones y evolución</h2>
+<table>
+  <thead><tr><th style="width:28%">Limitación</th><th>Impacto</th><th>Recomendación</th></tr></thead>
+  <tbody>
+    <tr><td>Almacenamiento en memoria</td><td>Los códigos se pierden al reiniciar y no se comparten entre instancias.</td><td>Redis con TTL para producción.</td></tr>
+    <tr><td>Sin rate limiting</td><td>Se pueden pedir muchos códigos.</td><td>Limitar por teléfono/IP en el gateway.</td></tr>
+    <tr><td>Canal SMS simulado</td><td>No hay entrega real de SMS.</td><td>Integrar Twilio, AWS SNS u otro proveedor.</td></tr>
+    <tr><td>Auditoría en memoria</td><td>El registro de envíos no sobrevive al reinicio.</td><td>Tabla <code>envio_otp</code> u observabilidad.</td></tr>
+    <tr><td>Código en texto plano en memoria</td><td>Legible si se accede al proceso.</td><td>Hash + TTL corto en producción.</td></tr>
+  </tbody>
+</table>
+
+<h2>7.4 Base de datos y cuentas demo</h2>
+<p>
+  El OTP no agregó tablas ni columnas. Para ejecutar los 25 e2e se crearon localmente cuatro cuentas
+  demo y el perfil de un trabajador. Las cuentas no se versionaron en el repositorio.
+</p>
+<table>
+  <thead><tr><th>Cuenta</th><th>Teléfono</th><th>Rol</th></tr></thead>
+  <tbody>
+    <tr><td>Cliente Demo</td><td><code>7225028655</code></td><td>CLIENTE</td></tr>
+    <tr><td>Trabajador Demo</td><td><code>7154344274</code></td><td>TRABAJADOR</td></tr>
+    <tr><td>Supervisor Demo</td><td><code>7302147771</code></td><td>SUPERVISOR</td></tr>
+    <tr><td>Superadmin Demo</td><td><code>7854100849</code></td><td>SUPERADMIN</td></tr>
+  </tbody>
+</table>
+<p class="small">La contraseña demo se define en el entorno privado del equipo y no se incluye en este documento.</p>
+
+<!-- 8. PRUEBAS -->
+<h1 class="section">8. Pruebas y evidencias</h1>
+
+<h2>8.1 Resultados de la suite</h2>
+<table>
+  <thead><tr><th>Suite</th><th>Archivos</th><th>Casos</th><th>Resultado</th></tr></thead>
+  <tbody>
+    <tr><td><code>npm test</code> backend</td><td>36</td><td>266</td><td><span class="badge ok">266/266</span></td></tr>
+    <tr><td><code>npm run test:e2e</code> backend</td><td>5</td><td>25</td><td><span class="badge ok">25/25</span></td></tr>
+    <tr><td><code>npm test</code> frontend</td><td>13</td><td>41</td><td><span class="badge ok">41/41</span></td></tr>
+    <tr><td><code>npm run build</code> backend</td><td>—</td><td>—</td><td><span class="badge ok">OK</span></td></tr>
+    <tr><td><code>npm run build</code> frontend</td><td>—</td><td>—</td><td><span class="badge ok">OK</span></td></tr>
+  </tbody>
+</table>
+
+<h2>8.2 Evidencia del flujo real contra la API</h2>
+<pre><code>POST /auth/solicitar-codigo  -> 200
+{
+  "mensaje": "Código de verificación generado",
+  "expira_en_segundos": 300,
+  "codigo_desarrollo": "722719",
+  "motivo_desarrollo": "Canal SMS simulado: el código se muestra solo en entorno demo/desarrollo."
+}
+
+POST /auth/registro (código incorrecto) -> 400
+{
+  "message": "Código de verificación incorrecto",
+  "statusCode": 400
+}
+
+POST /auth/registro (código correcto) -> 201
+{
+  "nombre_completo": "Registro OTP Demo",
+  "telefono": "70000993",
+  "roles": ["CLIENTE"],
+  "estado": "ACTIVO"
+}</code></pre>
+
+<h2>8.3 Evidencia de producción</h2>
+<pre><code>POST /auth/solicitar-codigo  -> 200
+{
+  "mensaje": "Código de verificación generado",
+  "expira_en_segundos": 300
+}</code></pre>
+<p>
+  La respuesta se obtuvo con <code>NODE_ENV=production</code> y <code>OTP_MOSTRAR_CODIGO=true</code>.
+  El código no se expone.
+</p>
+
+<h2>8.4 Evidencias guardadas</h2>
+<table>
+  <thead><tr><th>Archivo</th><th>Contenido</th></tr></thead>
+  <tbody>
+    <tr><td><code>docs/otp-robusta/evidencias/otp-dev.json</code></td><td>Respuesta en desarrollo con código y motivo.</td></tr>
+    <tr><td><code>docs/otp-robusta/evidencias/otp-produccion.json</code></td><td>Respuesta en producción sin código.</td></tr>
+    <tr><td><code>docs/otp-robusta/evidencias/otp-flujo.json</code></td><td>Flujo 200, 400 y 201.</td></tr>
+    <tr><td><code>docs/otp-robusta/evidencias/backend-unit.txt</code></td><td>Salida de las 266 pruebas unitarias.</td></tr>
+    <tr><td><code>docs/otp-robusta/evidencias/backend-e2e.txt</code></td><td>Salida de las 25 pruebas e2e.</td></tr>
+    <tr><td><code>docs/otp-robusta/evidencias/frontend-unit.txt</code></td><td>Salida de las 41 pruebas del frontend.</td></tr>
+  </tbody>
+</table>
+
+<!-- 9. DOCS Y GIT -->
+<h1 class="section">9. Documentación y Git</h1>
+
+<h2>9.1 Documentación generada</h2>
+<table>
+  <thead><tr><th style="width:42%">Recurso</th><th>Contenido</th></tr></thead>
+  <tbody>
+    <tr><td><code>docs/otp-robusta/OTP-Robusta-Samuel-Nostas.pdf</code></td><td>Documento profesional del OTP: diseño, implementación, seguridad, pruebas, manual 5.13, 5.11, 5.4/5.12 y 5.15.</td></tr>
+    <tr><td><code>docs/otp-robusta/DOCUMENTACION.md</code></td><td>Texto listo para el documento de Google.</td></tr>
+    <tr><td><code>docs/otp-robusta/OTP-Robusta.html</code></td><td>Fuente editable del PDF.</td></tr>
+    <tr><td>Google Doc de Samuel Nostas</td><td>Secciones 5.4, 5.11, 5.12, 5.13 y 5.15, solo con la parte de Samuel.</td></tr>
+  </tbody>
+</table>
+<p class="small">
+  Google Doc: <a href="https://docs.google.com/document/d/1oS8WUV_v-cqv-EE1g3QmF-FxhJK2gzjRPHPlorVqLsY/edit">docs.google.com/document/d/1oS8WUV_v-cqv-EE1g3QmF-FxhJK2gzjRPHPlorVqLsY/edit</a>
+</p>
+
+<h2>9.2 Commits y ramas</h2>
+<table>
+  <thead><tr><th>Commit</th><th>Rama</th><th>Descripción</th></tr></thead>
+  <tbody>
+    <tr><td><code>9f5ecd5</code></td><td><code>feature/samuel-nostas</code></td><td>Backend de alertas: BD, servicio, controladores y validaciones.</td></tr>
+    <tr><td><code>15975ce</code></td><td><code>feature/samuel-nostas</code></td><td>Frontend de alertas, configuración, panel, modal y cambio a Cochabamba.</td></tr>
+    <tr><td><code>4556dd0</code></td><td><code>feature/samuel-nostas-otp</code></td><td>OTP robusta: 5 minutos, 3 intentos, invalidación, auditoría y visibilidad.</td></tr>
+    <tr><td><code>9a6d5ea</code></td><td><code>feature/samuel-nostas-otp</code></td><td>Documentación, PDF y evidencias de pruebas.</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <strong>Estado:</strong> las dos ramas están publicadas en el repositorio. La rama de OTP se creó
+  desde <code>main</code> en <code>625facc</code>. La rama de alertas se conserva por separado para no
+  mezclar funcionalidades. El PR de OTP se abre desde el enlace de comparación de GitHub.
+</div>
+
+<!-- 10. VERIFICAR -->
+<h1 class="section">10. Cómo verificar los cambios</h1>
+
+<h2>10.1 Verificación del OTP (rama actual)</h2>
+<pre><code>cd backend
+npm test
+npm run build
+npm run test:e2e
+
+cd ../frontend
+npm test
+npm run build</code></pre>
+<ol>
+  <li>Levantar backend con <code>npm run start:dev</code> y frontend con <code>npm start</code>.</li>
+  <li>Abrir <code>http://localhost:4200/registro</code>.</li>
+  <li>Usar un teléfono nuevo, solicitar el código y ver el aviso de desarrollo.</li>
+  <li>Probar código incorrecto, código correcto, tres intentos y reenvío.</li>
+  <li>Para producción, ejecutar con <code>NODE_ENV=production</code> y verificar que el código no se devuelve.</li>
+</ol>
+
+<h2>10.2 Verificación de alertas (rama separada)</h2>
+<pre><code>git switch feature/samuel-nostas
+cd backend
+npm run start:dev
+
+cd ../frontend
+npm start</code></pre>
+<ol>
+  <li>Entrar como superadmin y configurar el periodo en 1 minuto.</li>
+  <li>Como cliente, publicar una solicitud sin ofertas.</li>
+  <li>Esperar un minuto y abrir el panel del supervisor.</li>
+  <li>Verificar la alerta, abrir “Ampliar plazo” y confirmar una fecha posterior.</li>
+  <li>La alerta desaparece y la solicitud queda con el nuevo vencimiento.</li>
+</ol>
+
+<div class="warning">
+  <strong>Nota:</strong> la rama de alertas y la de OTP son independientes. Si se cambia de rama, el
+  código de la otra funcionalidad no estará presente. La base local conserva las tablas de alertas
+  creadas por el script SQL.
+</div>
+
+<!-- 11. ARCHIVOS -->
+<h1 class="section">11. Resumen de archivos</h1>
+
+<h2>11.1 Alertas sin ofertas</h2>
+<table>
+  <thead><tr><th style="width:50%">Archivo</th><th>Tipo</th><th>Propósito</th></tr></thead>
+  <tbody>
+    <tr><td><code>backend/database/alertas-sin-ofertas.sql</code></td><td>Nuevo</td><td>Esquema de alertas y configuración.</td></tr>
+    <tr><td><code>backend/src/alertas/alertas.service.ts</code></td><td>Nuevo</td><td>Lógica de negocio y cron.</td></tr>
+    <tr><td><code>backend/src/alertas/alertas.controller.ts</code></td><td>Nuevo</td><td>Endpoints de supervisión.</td></tr>
+    <tr><td><code>backend/src/alertas/alertas-admin.controller.ts</code></td><td>Nuevo</td><td>Endpoints de configuración.</td></tr>
+    <tr><td><code>backend/src/alertas/alertas.module.ts</code></td><td>Nuevo</td><td>Módulo NestJS.</td></tr>
+    <tr><td><code>backend/src/alertas/dto/</code> e <code>interfaces/</code></td><td>Nuevo</td><td>Contratos de entrada y salida.</td></tr>
+    <tr><td><code>backend/src/entities/alerta-solicitud.entity.ts</code></td><td>Nuevo</td><td>Entidad de alertas.</td></tr>
+    <tr><td><code>backend/src/entities/configuracion-alerta.entity.ts</code></td><td>Nuevo</td><td>Entidad de configuración.</td></tr>
+    <tr><td><code>backend/src/common/enums/estado-alerta.enum.ts</code></td><td>Nuevo</td><td>Estados de alerta.</td></tr>
+    <tr><td><code>backend/src/entities/solicitud.entity.ts</code></td><td>Modificado</td><td>Campo <code>ultimaAmpliacionEn</code>.</td></tr>
+    <tr><td><code>backend/src/app.module.ts</code></td><td>Modificado</td><td>Registro de <code>AlertasModule</code>.</td></tr>
+    <tr><td><code>frontend/src/app/features/supervisor/alertas-sin-ofertas.ts</code></td><td>Nuevo</td><td>Página y modal de alertas.</td></tr>
+    <tr><td><code>frontend/src/app/features/supervisor/panel.ts</code></td><td>Modificado</td><td>Indicador de alertas.</td></tr>
+    <tr><td><code>frontend/src/app/features/admin/configuracion.ts</code></td><td>Modificado</td><td>Edición del periodo.</td></tr>
+    <tr><td><code>frontend/src/app/core/supervision.service.ts</code></td><td>Modificado</td><td>Consumo de la API de alertas.</td></tr>
+    <tr><td><code>frontend/src/app/core/admin.service.ts</code></td><td>Modificado</td><td>Consumo de la configuración.</td></tr>
+    <tr><td><code>frontend/src/app/core/models.ts</code></td><td>Modificado</td><td>Interfaces de alertas.</td></tr>
+    <tr><td><code>frontend/src/app/app.routes.ts</code></td><td>Modificado</td><td>Ruta de alertas.</td></tr>
+    <tr><td><code>frontend/src/app/shared/navbar.ts</code></td><td>Modificado</td><td>Enlace “Sin ofertas”.</td></tr>
+    <tr><td><code>frontend/src/app/shared/footer.ts</code></td><td>Modificado</td><td>Cochabamba, Bolivia.</td></tr>
+    <tr><td><code>frontend/src/app/features/public/home.ts</code></td><td>Modificado</td><td>Técnicos verificados en Cochabamba.</td></tr>
+  </tbody>
+</table>
+
+<h2>11.2 OTP robusta</h2>
+<table>
+  <thead><tr><th style="width:50%">Archivo</th><th>Tipo</th><th>Propósito</th></tr></thead>
+  <tbody>
+    <tr><td><code>backend/src/auth/sms-verification.service.ts</code></td><td>Modificado</td><td>Reglas del OTP y auditoría.</td></tr>
+    <tr><td><code>backend/src/auth/otp-visibility.ts</code></td><td>Nuevo</td><td>Visibilidad del código por entorno.</td></tr>
+    <tr><td><code>backend/src/auth/otp-visibility.spec.ts</code></td><td>Nuevo</td><td>Pruebas de visibilidad.</td></tr>
+    <tr><td><code>backend/src/auth/sms-verification.service.spec.ts</code></td><td>Modificado</td><td>Pruebas del ciclo del código.</td></tr>
+    <tr><td><code>backend/src/auth/auth.service.ts</code></td><td>Modificado</td><td>Respuesta condicional del código.</td></tr>
+    <tr><td><code>backend/src/auth/auth.service.spec.ts</code></td><td>Modificado</td><td>Pruebas de desarrollo y producción.</td></tr>
+    <tr><td><code>backend/src/auth/interfaces/solicitar-codigo-response.interface.ts</code></td><td>Modificado</td><td>Campo <code>motivo_desarrollo</code>.</td></tr>
+    <tr><td><code>backend/.env.example</code></td><td>Modificado</td><td><code>NODE_ENV</code> y <code>OTP_MOSTRAR_CODIGO</code>.</td></tr>
+    <tr><td><code>docs/otp-robusta/</code></td><td>Nuevo</td><td>PDF, HTML, Markdown y evidencias.</td></tr>
+  </tbody>
+</table>
+
+<div class="success">
+  <strong>Conclusión:</strong> las modificaciones cubren base de datos, backend, frontend, pruebas y
+  documentación. La funcionalidad de alertas resuelve la supervisión de solicitudes sin ofertas y la
+  OTP robusta mejora la seguridad del registro de usuarios sin depender de un proveedor SMS real.
+</div>
+
+</body>
+</html>
