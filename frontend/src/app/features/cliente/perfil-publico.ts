@@ -6,10 +6,11 @@ import { formatearNivel } from '../../core/formato';
 import type { TrabajadorPublico } from '../../core/models';
 import { TrabajadoresService } from '../../core/trabajadores.service';
 import { ImagenUrlPipe, MonedaPipe } from '../../shared/pipes';
+import { ResumenRendimiento } from '../../shared/resumen-rendimiento';
 
 @Component({
   selector: 'app-perfil-publico',
-  imports: [RouterLink, ImagenUrlPipe, MonedaPipe],
+  imports: [RouterLink, ImagenUrlPipe, MonedaPipe, ResumenRendimiento],
   template: `
     <section class="pagina">
       <div class="contenedor">
@@ -73,6 +74,14 @@ import { ImagenUrlPipe, MonedaPipe } from '../../shared/pipes';
                   solicitud está confirmada.
                 </p>
               </div>
+
+              @if (perfil.rendimiento; as resumen) {
+                <app-resumen-rendimiento
+                  [rendimiento]="resumen"
+                  subtitulo="Servicios asignados a este técnico según su estado."
+                  mensajeVacio="Este técnico aún no tiene servicios asignados para mostrar."
+                />
+              }
 
               <div class="tarjeta">
                 <h2>Trabajos realizados</h2>

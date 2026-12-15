@@ -754,6 +754,102 @@ textarea {
   color: var(--texto-suave);
 }
 
+/* ===== Indicadores de rendimiento ===== */
+.rendimiento__subtitulo {
+  margin: 0.15rem 0 0;
+}
+
+.rendimiento__barra {
+  display: flex;
+  width: 100%;
+  height: 18px;
+  border-radius: var(--radio-pill);
+  overflow: hidden;
+  background: #e8eef5;
+  box-shadow: inset 0 1px 2px rgba(11, 37, 69, 0.08);
+}
+
+.rendimiento__segmento {
+  height: 100%;
+  transition: width 0.4s ease;
+}
+
+.rendimiento__segmento--completados,
+.rendimiento__relleno--completados,
+.rendimiento__punto--completados {
+  background: var(--verde-500);
+}
+
+.rendimiento__segmento--cancelados,
+.rendimiento__relleno--cancelados,
+.rendimiento__punto--cancelados {
+  background: var(--rojo-500);
+}
+
+.rendimiento__segmento--pendientes,
+.rendimiento__relleno--pendientes,
+.rendimiento__punto--pendientes {
+  background: var(--ambar-500);
+}
+
+.rendimiento__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-sm);
+  background: var(--superficie-2);
+}
+
+.rendimiento__nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.rendimiento__punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.rendimiento__porcentaje {
+  font-size: 1.45rem;
+  line-height: 1;
+  color: var(--azul-900);
+}
+
+.rendimiento__pista {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radio-pill);
+  overflow: hidden;
+  background: #e8eef5;
+}
+
+.rendimiento__relleno {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.4s ease;
+}
+
+.rendimiento__nota {
+  margin: 0.85rem 0 0;
+}
+
+.rendimiento-error {
+  margin: 0;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
 /* ===== Pasos / stepper ===== */
 .pasos {
   display: flex;

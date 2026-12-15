@@ -2,7 +2,12 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from './api';
-import type { PerfilTrabajadorPropio, TrabajadorMatch, TrabajadorPublico } from './models';
+import type {
+  PerfilTrabajadorPropio,
+  RendimientoTrabajador,
+  TrabajadorMatch,
+  TrabajadorPublico,
+} from './models';
 
 export interface ActualizarPerfilPayload {
   especialidades?: string[];
@@ -22,6 +27,12 @@ export class TrabajadoresService {
 
   perfilPropio(): Promise<PerfilTrabajadorPropio> {
     return firstValueFrom(this.http.get<PerfilTrabajadorPropio>(`${API_URL}/trabajadores/perfil`));
+  }
+
+  rendimiento(): Promise<RendimientoTrabajador> {
+    return firstValueFrom(
+      this.http.get<RendimientoTrabajador>(`${API_URL}/trabajadores/rendimiento`),
+    );
   }
 
   actualizarPerfil(payload: ActualizarPerfilPayload): Promise<PerfilTrabajadorPropio> {
