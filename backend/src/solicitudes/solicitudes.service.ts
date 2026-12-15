@@ -37,7 +37,12 @@ import { toSolicitudPublica } from '../common/mappers/solicitud-publica.mapper.j
 import { toSuspensionPublica } from '../common/mappers/suspension-publica.mapper.js';
 import { BusinessRulesService } from '../common/services/business-rules.service.js';
 import { SancionesService } from '../common/services/sanciones.service.js';
-import { sumarDias } from '../common/utils/fechas.js';
+import {
+  mesActualBolivia,
+  rangoMesBolivia,
+  sumarDias,
+  type PeriodoMensual,
+} from '../common/utils/fechas.js';
 import { evaluarCobertura } from '../common/utils/cobertura.js';
 import { evaluarTrabajadorParaOferta } from '../common/utils/rn10.js';
 import { generarEnlaceWhatsApp } from '../common/utils/whatsapp.js';
@@ -77,6 +82,7 @@ import type {
   PrecioPublico,
   ResolucionPrecio,
 } from './interfaces/precio-publico.interface.js';
+import type { ResumenMensualCliente } from './interfaces/resumen-mensual-cliente.interface.js';
 import type { SolicitudDetalle } from './interfaces/solicitud-detalle.interface.js';
 import type { SolicitudDisponible } from './interfaces/solicitud-disponible.interface.js';
 import type { SolicitudPublica } from './interfaces/solicitud-publica.interface.js';
@@ -112,6 +118,44 @@ const ESTADOS_SIN_TOMAR_RN06 = [
 ];
 
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
+
+interface FilaResumenMensual {
+  solicitados: number | string;
+  completados: number | string;
+  total_gastado: number | string | null;
+}
+
+/**
+ * Una sola consulta agregada: `pago.solicitud_id` es único, por lo que el
+ * LEFT JOIN no duplica solicitudes ni importes. Los límites se convierten a
+ * la zona de sesión de PostgreSQL, que es la misma con la que se escribieron
+ * los `timestamp` existentes, y así el rango respeta el calendario de Bolivia
+ * sin depender de la zona horaria del servidor.
+ */
+const SQL_RESUMEN_MENSUAL = `
+  SELECT
+    COUNT(*) FILTER (
+      WHERE s.creada_en >= $1::timestamptz AT TIME ZONE current_setting('TimeZone')
+        AND s.creada_en < $2::timestamptz AT TIME ZONE current_setting('TimeZone')
+    )::int AS solicitados,
+    COUNT(*) FILTER (
+      WHERE s.estado = '${EstadoSolicitud.FINALIZADA}'
+        AND s.cerrada_en >= $1::timestamptz AT TIME ZONE current_setting('TimeZone')
+        AND s.cerrada_en < $2::timestamptz AT TIME ZONE current_setting('TimeZone')
+    )::int AS completados,
+    COALESCE(
+      SUM(p.precio_total_acordado) FILTER (
+        WHERE s.estado = '${EstadoSolicitud.FINALIZADA}'
+          AND p.estado_qr = '${EstadoQr.PAGADO}'
+          AND s.cerrada_en >= $1::timestamptz AT TIME ZONE current_setting('TimeZone')
+          AND s.cerrada_en < $2::timestamptz AT TIME ZONE current_setting('TimeZone')
+      ),
+      0
+    )::text AS total_gastado
+  FROM solicitud s
+  LEFT JOIN pago p ON p.solicitud_id = s.id
+  WHERE s.cliente_id = $3
+`;
 
 @Injectable()
 export class SolicitudesService {
@@ -473,6 +517,61 @@ export class SolicitudesService {
         zonasPorId.get(solicitud.zonaId) ?? null,
       ),
     );
+  }
+
+  /**
+   * Resumen mensual del cliente autenticado. El mes se interpreta con el
+   * calendario de Bolivia (`America/La_Paz`) en el intervalo semiabierto
+   * `[inicio, fin)`.
+   */
+  async resumenMensual(
+    clienteId: string,
+    anio?: number,
+    mes?: number,
+  ): Promise<ResumenMensualCliente> {
+    const periodo = this.resolverPeriodoMensual(anio, mes);
+    const { inicio, fin } = rangoMesBolivia(
+      periodo.anio,
+      periodo.mes,
+    );
+    const filas = await this.dataSource.query<FilaResumenMensual[]>(
+      SQL_RESUMEN_MENSUAL,
+      [inicio.toISOString(), fin.toISOString(), clienteId],
+    );
+    const fila = filas[0];
+    return {
+      anio: periodo.anio,
+      mes: periodo.mes,
+      servicios_solicitados: Number(fila?.solicitados ?? 0),
+      servicios_completados: Number(fila?.completados ?? 0),
+      total_gastado:
+        Math.round(Number(fila?.total_gastado ?? 0) * 100) / 100,
+    };
+  }
+
+  private resolverPeriodoMensual(
+    anio?: number,
+    mes?: number,
+  ): PeriodoMensual {
+    if ((anio === undefined) !== (mes === undefined)) {
+      throw new BadRequestException(
+        'Debe indicar el año y el mes juntos',
+      );
+    }
+    const periodo =
+      anio === undefined || mes === undefined
+        ? mesActualBolivia()
+        : { anio, mes };
+    const actual = mesActualBolivia();
+    if (
+      periodo.anio > actual.anio ||
+      (periodo.anio === actual.anio && periodo.mes > actual.mes)
+    ) {
+      throw new BadRequestException(
+        'No se puede consultar un periodo futuro',
+      );
+    }
+    return periodo;
   }
 
   async obtenerDetalle(

@@ -217,7 +217,10 @@ describe('SolicitudesService', () => {
     update: ReturnType<typeof vi.fn>;
     count: ReturnType<typeof vi.fn>;
   };
-  let dataSource: { transaction: ReturnType<typeof vi.fn> };
+  let dataSource: {
+    transaction: ReturnType<typeof vi.fn>;
+    query: ReturnType<typeof vi.fn>;
+  };
   let service: SolicitudesService;
 
   beforeEach(() => {
@@ -255,6 +258,7 @@ describe('SolicitudesService', () => {
     };
     dataSource = {
       transaction: vi.fn(async (callback) => callback(manager)),
+      query: vi.fn(),
     };
     service = new SolicitudesService(
       solicitudRepository as unknown as Repository<Solicitud>,
@@ -1266,6 +1270,111 @@ describe('SolicitudesService', () => {
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(precioRepository.find).not.toHaveBeenCalled();
+  });
+
+  describe('resumen mensual del cliente', () => {
+    it('devuelve los tres indicadores y convierte el importe', async () => {
+      dataSource.query.mockResolvedValue([
+        {
+          solicitados: 8,
+          completados: 5,
+          total_gastado: '1250.50',
+        },
+      ]);
+
+      const resultado = await service.resumenMensual(
+        CLIENTE_ID,
+        2026,
+        12,
+      );
+
+      expect(resultado).toEqual({
+        anio: 2026,
+        mes: 12,
+        servicios_solicitados: 8,
+        servicios_completados: 5,
+        total_gastado: 1250.5,
+      });
+    });
+
+    it('consulta el rango semiabierto de Bolivia para el cliente', async () => {
+      dataSource.query.mockResolvedValue([
+        { solicitados: 0, completados: 0, total_gastado: '0' },
+      ]);
+
+      await service.resumenMensual(CLIENTE_ID, 2026, 2);
+
+      expect(dataSource.query).toHaveBeenCalledWith(
+        expect.stringContaining('FROM solicitud'),
+        [
+          '2026-02-01T04:00:00.000Z',
+          '2026-03-01T04:00:00.000Z',
+          CLIENTE_ID,
+        ],
+      );
+    });
+
+    it('devuelve ceros cuando no hay información', async () => {
+      dataSource.query.mockResolvedValue([]);
+
+      await expect(
+        service.resumenMensual(CLIENTE_ID, 2026, 11),
+      ).resolves.toEqual({
+        anio: 2026,
+        mes: 11,
+        servicios_solicitados: 0,
+        servicios_completados: 0,
+        total_gastado: 0,
+      });
+    });
+
+    it('usa el mes actual de Bolivia cuando no se envían parámetros', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-15T12:00:00.000Z'));
+      try {
+        dataSource.query.mockResolvedValue([
+          { solicitados: 1, completados: 0, total_gastado: '0' },
+        ]);
+
+        const resultado = await service.resumenMensual(CLIENTE_ID);
+
+        expect(resultado.anio).toBe(2026);
+        expect(resultado.mes).toBe(12);
+        expect(dataSource.query).toHaveBeenCalledWith(
+          expect.any(String),
+          [
+            '2026-12-01T04:00:00.000Z',
+            '2027-01-01T04:00:00.000Z',
+            CLIENTE_ID,
+          ],
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('rechaza un periodo incompleto', async () => {
+      await expect(
+        service.resumenMensual(CLIENTE_ID, 2026),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.resumenMensual(CLIENTE_ID, undefined, 12),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(dataSource.query).not.toHaveBeenCalled();
+    });
+
+    it('rechaza periodos futuros', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-15T12:00:00.000Z'));
+      try {
+        await expect(
+          service.resumenMensual(CLIENTE_ID, 2027, 1),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(dataSource.query).not.toHaveBeenCalled();
+    });
   });
 
   describe('cobertura geográfica', () => {
