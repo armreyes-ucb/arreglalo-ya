@@ -128,6 +128,14 @@ export interface SolicitudDetalle extends Omit<Solicitud, 'direccion_oculta'> {
   historial: EventoHistorial[];
 }
 
+export interface ResumenMensualCliente {
+  anio: number;
+  mes: number;
+  servicios_solicitados: number;
+  servicios_completados: number;
+  total_gastado: number;
+}
+
 export interface SolicitudDisponible {
   id: string;
   zona_id: number;
