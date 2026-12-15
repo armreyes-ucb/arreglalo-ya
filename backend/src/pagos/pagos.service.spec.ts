@@ -135,6 +135,7 @@ describe('PagosService', () => {
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
+    count: ReturnType<typeof vi.fn>;
   };
   let dataSource: {
     transaction: ReturnType<typeof vi.fn>;
@@ -157,6 +158,7 @@ describe('PagosService', () => {
         return datos;
       }),
       update: vi.fn(),
+      count: vi.fn(),
     };
     candidatasRepository = { find: vi.fn() };
     dataSource = {
@@ -357,6 +359,33 @@ describe('PagosService', () => {
       service.confirmarPago(CLIENTE_ID, PAGO_ID),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(pago.estadoQr).toBe(EstadoQr.VENCIDO);
+  });
+
+  it('rechaza la confirmación si el trabajador ya alcanzó 5 servicios activos', async () => {
+    const pago = crearPago();
+    const solicitud = crearSolicitud({
+      estado: EstadoSolicitud.PENDIENTE_PAGO,
+    });
+    manager.findOne.mockImplementation((entidad) => {
+      if (entidad === Pago) {
+        return Promise.resolve(pago);
+      }
+      if (entidad === Solicitud) {
+        return Promise.resolve(solicitud);
+      }
+      if (entidad === Oferta) {
+        return Promise.resolve(crearOferta());
+      }
+      return Promise.resolve(null);
+    });
+    manager.count.mockResolvedValue(5);
+
+    await expect(
+      service.confirmarPago(CLIENTE_ID, PAGO_ID),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(pago.estadoQr).toBe(EstadoQr.PENDIENTE);
+    expect(solicitud.estado).toBe(EstadoSolicitud.PENDIENTE_PAGO);
+    expect(solicitud.trabajadorConfirmadoId).toBeNull();
   });
 
   it('registra una devolución por el 25% con 3 días hábiles', async () => {

@@ -23,6 +23,10 @@ import { EstadoReclamo } from '../common/enums/estado-reclamo.enum.js';
 import { EstadoSolicitud } from '../common/enums/estado-solicitud.enum.js';
 import { Rol } from '../common/enums/rol.enum.js';
 import { TipoPrecio } from '../common/enums/tipo-precio.enum.js';
+import {
+  ESTADOS_SOLICITUD_EN_CURSO,
+  LIMITE_SERVICIOS_ACTIVOS,
+} from '../common/constants/estados.js';
 import { toDevolucionPublica } from '../common/mappers/devolucion-publica.mapper.js';
 import { toOfertaConTrabajador } from '../common/mappers/oferta-con-trabajador.mapper.js';
 import { toOfertaPublica } from '../common/mappers/oferta-publica.mapper.js';
@@ -724,6 +728,18 @@ export class SolicitudesService {
       );
     }
 
+    const serviciosActivos = await this.solicitudRepository.count({
+      where: {
+        trabajadorConfirmadoId: perfil.id,
+        estado: In(ESTADOS_SOLICITUD_EN_CURSO),
+      },
+    });
+    if (serviciosActivos >= LIMITE_SERVICIOS_ACTIVOS) {
+      throw new ForbiddenException(
+        `Alcanzaste el límite de ${LIMITE_SERVICIOS_ACTIVOS} servicios activos. Finaliza uno para enviar nuevas ofertas.`,
+      );
+    }
+
     const solicitud = await this.solicitudRepository.findOne({
       where: { id: solicitudId },
     });
@@ -849,6 +865,18 @@ export class SolicitudesService {
           );
         }
 
+        const serviciosActivosActuales = await manager.count(Solicitud, {
+          where: {
+            trabajadorConfirmadoId: perfil.id,
+            estado: In(ESTADOS_SOLICITUD_EN_CURSO),
+          },
+        });
+        if (serviciosActivosActuales >= LIMITE_SERVICIOS_ACTIVOS) {
+          throw new ForbiddenException(
+            `Alcanzaste el límite de ${LIMITE_SERVICIOS_ACTIVOS} servicios activos. Finaliza uno para enviar nuevas ofertas.`,
+          );
+        }
+
         await manager.save(Oferta, oferta);
         if (solicitudActual.estado === EstadoSolicitud.PUBLICADA) {
           solicitudActual.estado = EstadoSolicitud.CON_OFERTAS;
@@ -932,6 +960,20 @@ export class SolicitudesService {
         throw new BadRequestException(
           'La oferta no está disponible para ser elegida',
         );
+      }
+
+      if (!esRenovacion) {
+        const cargaTrabajador = await manager.count(Solicitud, {
+          where: {
+            trabajadorConfirmadoId: oferta.trabajadorId,
+            estado: In(ESTADOS_SOLICITUD_EN_CURSO),
+          },
+        });
+        if (cargaTrabajador >= LIMITE_SERVICIOS_ACTIVOS) {
+          throw new BadRequestException(
+            `El trabajador alcanzó el límite de ${LIMITE_SERVICIOS_ACTIVOS} servicios activos. Elige otra oferta.`,
+          );
+        }
       }
 
       const pago = await this.pagosService.crearPagoInicial(

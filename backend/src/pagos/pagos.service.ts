@@ -17,6 +17,10 @@ import { EstadoSolicitud } from '../common/enums/estado-solicitud.enum.js';
 import { EstadoTransferencia } from '../common/enums/estado-transferencia.enum.js';
 import { OrigenReclamo } from '../common/enums/origen-reclamo.enum.js';
 import { Rol } from '../common/enums/rol.enum.js';
+import {
+  ESTADOS_SOLICITUD_EN_CURSO,
+  LIMITE_SERVICIOS_ACTIVOS,
+} from '../common/constants/estados.js';
 import type { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface.js';
 import { toPagoPublico } from '../common/mappers/pago-publico.mapper.js';
 import { BusinessRulesService } from '../common/services/business-rules.service.js';
@@ -242,6 +246,18 @@ export class PagosService {
       if (!oferta) {
         throw new BadRequestException(
           'No hay una oferta elegida para confirmar',
+        );
+      }
+
+      const serviciosActivos = await manager.count(Solicitud, {
+        where: {
+          trabajadorConfirmadoId: oferta.trabajadorId,
+          estado: In(ESTADOS_SOLICITUD_EN_CURSO),
+        },
+      });
+      if (serviciosActivos >= LIMITE_SERVICIOS_ACTIVOS) {
+        throw new BadRequestException(
+          `El trabajador alcanzó el límite de ${LIMITE_SERVICIOS_ACTIVOS} servicios activos`,
         );
       }
 

@@ -9,6 +9,9 @@ export const ESTADOS_SOLICITUD_EN_CURSO: EstadoSolicitud[] = [
   EstadoSolicitud.TERMINADA_TRABAJADOR,
 ];
 
+/** Máximo de servicios activos simultáneos que puede tener un prestador. */
+export const LIMITE_SERVICIOS_ACTIVOS = 5;
+
 /** Solicitudes que impiden el borrado de cuenta del cliente (CP22). */
 export const ESTADOS_SOLICITUD_ACTIVA_CLIENTE: EstadoSolicitud[] = [
   EstadoSolicitud.PUBLICADA,
