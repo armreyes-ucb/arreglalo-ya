@@ -177,6 +177,18 @@ export interface OfertaConSolicitud extends Oferta {
   advertir_cliente_conflictivo: boolean;
 }
 
+export interface IndicadorRendimiento {
+  cantidad: number;
+  porcentaje: number;
+}
+
+export interface RendimientoTrabajador {
+  total_servicios: number;
+  completados: IndicadorRendimiento;
+  cancelados: IndicadorRendimiento;
+  pendientes: IndicadorRendimiento;
+}
+
 export interface PerfilTrabajadorPropio {
   id: string;
   usuario_id: string;
@@ -211,6 +223,8 @@ export interface TrabajadorPublico {
   antecedentes_vencidos: boolean;
   zonas: Zona[];
   fotos_trabajos: string[];
+  /** Presente en el perfil público (`GET /trabajadores/:id`); no en la búsqueda. */
+  rendimiento?: RendimientoTrabajador;
 }
 
 export interface TrabajadorMatch extends TrabajadorPublico {

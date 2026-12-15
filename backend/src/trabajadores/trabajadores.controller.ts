@@ -18,6 +18,7 @@ import { ActualizarPerfilTrabajadorDto } from './dto/actualizar-perfil-trabajado
 import { BuscarTrabajadoresQueryDto } from './dto/buscar-trabajadores-query.dto.js';
 import { CambiarPausaDto } from './dto/cambiar-pausa.dto.js';
 import type { PerfilTrabajadorPropio } from './interfaces/perfil-trabajador-propio.interface.js';
+import type { RendimientoTrabajador } from './interfaces/rendimiento-trabajador.interface.js';
 import type { TrabajadorMatch } from './interfaces/trabajador-match.interface.js';
 import type { TrabajadorPerfilPublico } from './interfaces/trabajador-perfil-publico.interface.js';
 import { TrabajadoresService } from './trabajadores.service.js';
@@ -56,6 +57,14 @@ export class TrabajadoresController {
     @Body() dto: CambiarPausaDto,
   ): Promise<PerfilTrabajadorPropio> {
     return this.trabajadoresService.cambiarPausa(usuario.id, dto);
+  }
+
+  @Get('rendimiento')
+  @Roles(Rol.TRABAJADOR)
+  obtenerRendimiento(
+    @CurrentUser() usuario: AuthenticatedUser,
+  ): Promise<RendimientoTrabajador> {
+    return this.trabajadoresService.obtenerRendimiento(usuario.id);
   }
 
   @Get('buscar')

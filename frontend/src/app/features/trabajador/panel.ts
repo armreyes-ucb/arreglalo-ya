@@ -8,14 +8,16 @@ import type {
   EstadoVerificacion,
   OfertaConSolicitud,
   PerfilTrabajadorPropio,
+  RendimientoTrabajador,
 } from '../../core/models';
 import { SolicitudesService } from '../../core/solicitudes.service';
 import { TrabajadoresService } from '../../core/trabajadores.service';
 import { VerificacionService } from '../../core/verificacion.service';
+import { ResumenRendimiento } from '../../shared/resumen-rendimiento';
 
 @Component({
   selector: 'app-panel-trabajador',
-  imports: [RouterLink],
+  imports: [RouterLink, ResumenRendimiento],
   template: `
     <section class="pagina">
       <div class="contenedor">
@@ -88,6 +90,36 @@ import { VerificacionService } from '../../core/verificacion.service';
               <span class="estadistica__valor">{{ ofertas().length }}</span>
               <a routerLink="/trabajador/mis-ofertas" class="small">Ver mis ofertas</a>
             </div>
+          </div>
+
+          <div class="seccion">
+            @if (cargandoRendimiento()) {
+              <div class="tarjeta">
+                <div class="cargando">
+                  <span class="girador"></span>
+                  Calculando tu rendimiento…
+                </div>
+              </div>
+            } @else if (errorRendimiento()) {
+              <div class="tarjeta">
+                <div class="alerta alerta--error rendimiento-error">
+                  <span>{{ errorRendimiento() }}</span>
+                  <button
+                    type="button"
+                    class="btn btn--contorno btn--sm"
+                    (click)="reintentarRendimiento()"
+                  >
+                    Reintentar
+                  </button>
+                </div>
+              </div>
+            } @else if (rendimiento(); as resumen) {
+              <app-resumen-rendimiento
+                [rendimiento]="resumen"
+                subtitulo="Porcentaje de tus servicios asignados según su estado."
+                mensajeVacio="Aún no tienes servicios asignados. Cuando un cliente elija tu oferta y se confirme el pago inicial, aquí verás tu resumen de rendimiento."
+              />
+            }
           </div>
 
           <div class="rejilla rejilla--2">
@@ -207,9 +239,12 @@ export class PanelTrabajador implements OnInit {
   protected readonly perfil = signal<PerfilTrabajadorPropio | null>(null);
   protected readonly estadoVerificacion = signal<EstadoVerificacion | null>(null);
   protected readonly ofertas = signal<OfertaConSolicitud[]>([]);
+  protected readonly rendimiento = signal<RendimientoTrabajador | null>(null);
   protected readonly cargando = signal(true);
+  protected readonly cargandoRendimiento = signal(true);
   protected readonly sinPerfil = signal(false);
   protected readonly error = signal('');
+  protected readonly errorRendimiento = signal('');
   protected readonly etiquetaEstado = etiquetaEstadoTrabajador;
   protected readonly claseTono = claseTonoTrabajador;
   protected readonly formatearNivel = formatearNivel;
@@ -224,6 +259,7 @@ export class PanelTrabajador implements OnInit {
     try {
       const perfil = await this.trabajadoresService.perfilPropio();
       this.perfil.set(perfil);
+      void this.cargarRendimiento();
       const [verificacion, ofertas] = await Promise.all([
         this.verificacionService.estado().catch(() => null),
         this.solicitudesService.misOfertas().catch(() => []),
@@ -239,6 +275,23 @@ export class PanelTrabajador implements OnInit {
       }
     } finally {
       this.cargando.set(false);
+    }
+  }
+
+  protected reintentarRendimiento(): void {
+    void this.cargarRendimiento();
+  }
+
+  private async cargarRendimiento(): Promise<void> {
+    this.cargandoRendimiento.set(true);
+    this.errorRendimiento.set('');
+    try {
+      this.rendimiento.set(await this.trabajadoresService.rendimiento());
+    } catch (error) {
+      this.rendimiento.set(null);
+      this.errorRendimiento.set(mensajeDeError(error));
+    } finally {
+      this.cargandoRendimiento.set(false);
     }
   }
 }

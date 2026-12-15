@@ -27,6 +27,12 @@ const PERFIL: TrabajadorPublico = {
   antecedentes_vencidos: false,
   zonas: [ZONA],
   fotos_trabajos: [],
+  rendimiento: {
+    total_servicios: 5,
+    completados: { cantidad: 2, porcentaje: 40 },
+    cancelados: { cantidad: 1, porcentaje: 20 },
+    pendientes: { cantidad: 2, porcentaje: 40 },
+  },
 };
 
 describe('PerfilPublico', () => {
@@ -78,5 +84,40 @@ describe('PerfilPublico', () => {
     expect(texto).not.toContain('Carnet');
     expect(texto).not.toContain('REJAP');
     expect(texto).not.toContain('Cuenta bancaria');
+  });
+
+  it('muestra el resumen de rendimiento del técnico a los clientes', async () => {
+    const { fixture } = await crearComponente();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const texto = raiz.textContent ?? '';
+
+    expect(texto).toContain('Resumen de rendimiento');
+    expect(texto).toContain('Servicios asignados a este técnico según su estado.');
+    expect(
+      Array.from(raiz.querySelectorAll<HTMLElement>('.rendimiento__porcentaje')).map((el) =>
+        el.textContent?.trim(),
+      ),
+    ).toEqual(['40%', '20%', '40%']);
+    expect(raiz.querySelectorAll('.rendimiento__segmento')).toHaveLength(3);
+  });
+
+  it('muestra un mensaje claro si el técnico todavía no tiene servicios asignados', async () => {
+    const { componente, fixture } = await crearComponente();
+    componente.trabajador.set({
+      ...PERFIL,
+      rendimiento: {
+        total_servicios: 0,
+        completados: { cantidad: 0, porcentaje: 0 },
+        cancelados: { cantidad: 0, porcentaje: 0 },
+        pendientes: { cantidad: 0, porcentaje: 0 },
+      },
+    });
+    fixture.detectChanges();
+    const raiz = fixture.nativeElement as HTMLElement;
+
+    expect(raiz.querySelector('.rendimiento__barra')).toBeNull();
+    expect(raiz.textContent).toContain(
+      'Este técnico aún no tiene servicios asignados para mostrar.',
+    );
   });
 });
