@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -31,6 +32,21 @@ const ZONAS: Zona[] = [ZONA_ACTIVA, ZONA_INACTIVA];
 
 const DESCRIPCION = 'Hay una fuga de agua debajo del lavamanos de la cocina.';
 
+const MENSAJE_DUPLICADA =
+  'Ya tienes una solicitud activa de esta especialidad. Debes finalizarla o cancelarla antes de publicar otra.';
+
+function errorDuplicado(): HttpErrorResponse {
+  return new HttpErrorResponse({
+    status: 409,
+    statusText: 'Conflict',
+    error: {
+      statusCode: 409,
+      message: MENSAJE_DUPLICADA,
+      error: 'Conflict',
+    },
+  });
+}
+
 describe('PublicarSolicitud', () => {
   async function crearComponente() {
     const zonas = { listar: vi.fn().mockResolvedValue(ZONAS) };
@@ -59,6 +75,7 @@ describe('PublicarSolicitud', () => {
     return {
       componente: fixture.componentInstance as any,
       solicitudes,
+      toast,
       fixture,
     };
   }
@@ -149,5 +166,113 @@ describe('PublicarSolicitud', () => {
       urgente: true,
     });
     expect(componente.paso()).toBe(4);
+  });
+
+  async function llegarAlPasoConfirmar(componente: any): Promise<void> {
+    completarPasoUno(componente);
+    componente.siguiente();
+    completarPasoDos(componente);
+    componente.fotos.set(['https://fotos/1.jpg']);
+    componente.siguiente();
+  }
+
+  it('muestra el mensaje del backend si la solicitud es duplicada y permanece en el formulario', async () => {
+    const { componente, solicitudes, toast, fixture } = await crearComponente();
+    await llegarAlPasoConfirmar(componente);
+    solicitudes.crear.mockRejectedValue(errorDuplicado());
+
+    await componente.publicar();
+    fixture.detectChanges();
+
+    expect(componente.paso()).toBe(3);
+    expect(componente.creada()).toBeNull();
+    expect(componente.error()).toBe(MENSAJE_DUPLICADA);
+    expect(componente.solicitudDuplicada()).toBe(true);
+    expect(componente.publicando()).toBe(false);
+    expect(toast.exito).not.toHaveBeenCalled();
+
+    const alerta = fixture.nativeElement.querySelector('.alerta--error') as HTMLElement | null;
+    expect(alerta?.textContent).toContain(MENSAJE_DUPLICADA);
+    const boton = alerta?.querySelector('button') as HTMLButtonElement | null;
+    expect(boton?.textContent?.trim()).toBe('Cambiar especialidad');
+  });
+
+  it('el botón Cambiar especialidad vuelve al paso 1 conservando los datos y permite publicar otra especialidad', async () => {
+    const { componente, solicitudes, fixture } = await crearComponente();
+    await llegarAlPasoConfirmar(componente);
+    componente.formulario.patchValue({
+      urgente: true,
+      tipo_problema: 'Fuga de agua',
+      descripcion: DESCRIPCION,
+    });
+    solicitudes.crear.mockRejectedValueOnce(errorDuplicado());
+
+    await componente.publicar();
+    fixture.detectChanges();
+
+    const boton = fixture.nativeElement.querySelector(
+      '.alerta--error button',
+    ) as HTMLButtonElement | null;
+    expect(boton).not.toBeNull();
+    boton!.click();
+    fixture.detectChanges();
+
+    expect(componente.paso()).toBe(1);
+    expect(componente.error()).toBe('');
+    expect(componente.solicitudDuplicada()).toBe(false);
+    expect(componente.formulario.getRawValue()).toMatchObject({
+      especialidad: 'PLOMERIA',
+      tipo_problema: 'Fuga de agua',
+      descripcion: DESCRIPCION,
+      zona_id: ZONA_ACTIVA.id,
+      direccion_oculta: 'Calle Secreta 123',
+      fecha_cita_preferida: '2030-01-01T10:00',
+      urgente: true,
+    });
+    expect(componente.fotos()).toEqual(['https://fotos/1.jpg']);
+
+    componente.formulario.patchValue({ especialidad: 'ELECTRICIDAD' });
+    componente.siguiente();
+    componente.siguiente();
+    expect(componente.paso()).toBe(3);
+    solicitudes.crear.mockResolvedValueOnce({
+      id: 'solicitud-2',
+      tipo_problema: 'Fuga de agua',
+      zona: ZONA_ACTIVA,
+    });
+
+    await componente.publicar();
+
+    expect(solicitudes.crear).toHaveBeenLastCalledWith(
+      expect.objectContaining({ especialidad: 'ELECTRICIDAD' }),
+    );
+    expect(componente.paso()).toBe(4);
+    expect(componente.creada()?.id).toBe('solicitud-2');
+  });
+
+  it('ignora un segundo envío mientras la publicación sigue en curso', async () => {
+    const { componente, solicitudes } = await crearComponente();
+    await llegarAlPasoConfirmar(componente);
+    let resolver!: (valor: unknown) => void;
+    solicitudes.crear.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolver = resolve;
+        }),
+    );
+
+    const primera = componente.publicar();
+    expect(componente.publicando()).toBe(true);
+    await componente.publicar();
+    expect(solicitudes.crear).toHaveBeenCalledTimes(1);
+
+    resolver({
+      id: 'solicitud-1',
+      tipo_problema: 'Fuga de agua',
+      zona: ZONA_ACTIVA,
+    });
+    await primera;
+    expect(componente.paso()).toBe(4);
+    expect(componente.publicando()).toBe(false);
   });
 });

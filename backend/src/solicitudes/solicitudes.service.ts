@@ -1,5 +1,6 @@
 ﻿import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -56,6 +57,7 @@ import { Reclamo } from '../entities/reclamo.entity.js';
 import { Solicitud } from '../entities/solicitud.entity.js';
 import { Suspension } from '../entities/suspension.entity.js';
 import { TrabajadorZona } from '../entities/trabajador-zona.entity.js';
+import { Usuario } from '../entities/usuario.entity.js';
 import { Zona } from '../entities/zona.entity.js';
 import type { PagoPublico } from '../pagos/interfaces/pago-publico.interface.js';
 import type { TransferenciaPublica } from '../pagos/interfaces/transferencia.interface.js';
@@ -109,6 +111,15 @@ const ESTADOS_ANULABLES_RN06 = [
 const ESTADOS_SIN_TOMAR_RN06 = [
   EstadoSolicitud.PUBLICADA,
   EstadoSolicitud.CON_OFERTAS,
+];
+
+const ESTADOS_SOLICITUD_ACTIVOS = [
+  EstadoSolicitud.PUBLICADA,
+  EstadoSolicitud.CON_OFERTAS,
+  EstadoSolicitud.PENDIENTE_PAGO,
+  EstadoSolicitud.CONFIRMADA,
+  EstadoSolicitud.EN_PROGRESO,
+  EstadoSolicitud.TERMINADA_TRABAJADOR,
 ];
 
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
@@ -173,34 +184,55 @@ export class SolicitudesService {
     const ahora = new Date();
     const urgente = dto.urgente ?? false;
     const configuracion = this.configuracion.get();
-    const solicitud = this.solicitudRepository.create({
-      clienteId,
-      trabajadorConfirmadoId: null,
-      zonaId: dto.zona_id,
-      especialidad: dto.especialidad,
-      tipoProblema: dto.tipo_problema,
-      descripcion: dto.descripcion,
-      fotosUrls: dto.fotos_urls,
-      direccionOculta: dto.direccion_oculta,
-      fechaCitaPreferida: fechaCita,
-      urgente,
-      estado: EstadoSolicitud.PUBLICADA,
-      venceEn: sumarDias(
-        ahora,
-        configuracion.dias_caducidad_solicitud,
-      ),
-      entroAlTope: urgente ? ahora : null,
-      cerradaEn: null,
-    });
 
-    await this.dataSource.transaction(async (manager) => {
-      await manager.save(Solicitud, solicitud);
+    const solicitud = await this.dataSource.transaction(async (manager) => {
+      // Bloquea la fila del cliente para serializar publicaciones
+      // concurrentes del mismo cliente y evitar solicitudes duplicadas.
+      await manager.findOne(Usuario, {
+        where: { id: clienteId },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      const activa = await manager.findOne(Solicitud, {
+        where: {
+          clienteId,
+          especialidad: dto.especialidad,
+          estado: In(ESTADOS_SOLICITUD_ACTIVOS),
+        },
+      });
+      if (activa) {
+        throw new ConflictException(
+          'Ya tienes una solicitud activa de esta especialidad. Debes finalizarla o cancelarla antes de publicar otra.',
+        );
+      }
+
+      const nueva = this.solicitudRepository.create({
+        clienteId,
+        trabajadorConfirmadoId: null,
+        zonaId: dto.zona_id,
+        especialidad: dto.especialidad,
+        tipoProblema: dto.tipo_problema,
+        descripcion: dto.descripcion,
+        fotosUrls: dto.fotos_urls,
+        direccionOculta: dto.direccion_oculta,
+        fechaCitaPreferida: fechaCita,
+        urgente,
+        estado: EstadoSolicitud.PUBLICADA,
+        venceEn: sumarDias(
+          ahora,
+          configuracion.dias_caducidad_solicitud,
+        ),
+        entroAlTope: urgente ? ahora : null,
+        cerradaEn: null,
+      });
+      await manager.save(Solicitud, nueva);
       await this.registrarHistorial(
         manager,
-        solicitud.id,
+        nueva.id,
         EstadoSolicitud.PUBLICADA,
         clienteId,
       );
+      return nueva;
     });
 
     return toSolicitudPublica(solicitud, zona);

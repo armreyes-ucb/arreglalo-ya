@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -35,6 +36,7 @@ import { PerfilTrabajador } from '../entities/perfil-trabajador.entity.js';
 import { Precio } from '../entities/precio.entity.js';
 import { Solicitud } from '../entities/solicitud.entity.js';
 import type { TrabajadorZona } from '../entities/trabajador-zona.entity.js';
+import { Usuario } from '../entities/usuario.entity.js';
 import { Zona } from '../entities/zona.entity.js';
 import type { PagosService } from '../pagos/pagos.service.js';
 import type { CancelarSolicitudDto } from './dto/cancelar-solicitud.dto.js';
@@ -1578,6 +1580,265 @@ describe('SolicitudesService', () => {
           fecha_propuesta: '2026-11-10T10:00:00.000Z',
         } as CrearOfertaDto),
       ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  describe('detección de solicitudes duplicadas al publicar', () => {
+    const OTRO_CLIENTE_ID = '99999999-9999-4999-8999-999999999999';
+    const MENSAJE_DUPLICADA =
+      'Ya tienes una solicitud activa de esta especialidad. Debes finalizarla o cancelarla antes de publicar otra.';
+    const ESTADOS_ACTIVOS = [
+      EstadoSolicitud.PUBLICADA,
+      EstadoSolicitud.CON_OFERTAS,
+      EstadoSolicitud.PENDIENTE_PAGO,
+      EstadoSolicitud.CONFIRMADA,
+      EstadoSolicitud.EN_PROGRESO,
+      EstadoSolicitud.TERMINADA_TRABAJADOR,
+    ];
+    const ESTADOS_INACTIVOS = [
+      EstadoSolicitud.FINALIZADA,
+      EstadoSolicitud.CANCELADA,
+      EstadoSolicitud.ANULADA,
+    ];
+
+    function crearDto(
+      overrides: Partial<CrearSolicitudDto> = {},
+    ): CrearSolicitudDto {
+      return {
+        zona_id: 3,
+        especialidad: EspecialidadTipo.PLOMERIA,
+        tipo_problema: 'Fuga de agua',
+        descripcion: 'Fuga de agua debajo del lavamanos de la cocina',
+        fotos_urls: ['https://fotos/1.jpg'],
+        direccion_oculta: DIRECCION,
+        fecha_cita_preferida: new Date(
+          Date.now() + 24 * 60 * 60 * 1000,
+        ).toISOString(),
+        urgente: false,
+        ...overrides,
+      };
+    }
+
+    /**
+     * Simula la consulta del servicio sobre una lista de solicitudes
+     * existentes, aplicando los mismos filtros del `where` recibido.
+     */
+    function configurarEscenario(existentes: Solicitud[] = []): void {
+      zonaRepository.findOne.mockResolvedValue(crearZona());
+      solicitudRepository.create.mockImplementation(
+        (datos: Partial<Solicitud>) => ({
+          id: SOLICITUD_ID,
+          ...datos,
+        }),
+      );
+      manager.findOne.mockImplementation(
+        async (
+          entidad: unknown,
+          opciones?: { where?: Record<string, unknown> },
+        ) => {
+          if (entidad === Usuario) {
+            return { id: CLIENTE_ID };
+          }
+          if (entidad === Solicitud && opciones?.where) {
+            const where = opciones.where as {
+              clienteId?: string;
+              especialidad?: string;
+              estado?: { value?: unknown; _value?: unknown };
+            };
+            const valorEstado =
+              where.estado?.value ?? where.estado?._value;
+            const estados = Array.isArray(valorEstado)
+              ? valorEstado
+              : [];
+            return (
+              existentes.find(
+                (solicitud) =>
+                  solicitud.clienteId === where.clienteId &&
+                  solicitud.especialidad === where.especialidad &&
+                  (estados.length === 0 ||
+                    estados.includes(solicitud.estado)),
+              ) ?? null
+            );
+          }
+          return null;
+        },
+      );
+    }
+
+    it('permite publicar cuando el cliente no tiene solicitudes previas', async () => {
+      configurarEscenario();
+
+      const resultado = await service.crearSolicitud(
+        CLIENTE_ID,
+        crearDto(),
+      );
+
+      expect(resultado.especialidad).toBe(EspecialidadTipo.PLOMERIA);
+      expect(resultado.estado).toBe(EstadoSolicitud.PUBLICADA);
+      expect(manager.save).toHaveBeenCalledWith(
+        Solicitud,
+        expect.objectContaining({
+          clienteId: CLIENTE_ID,
+          especialidad: EspecialidadTipo.PLOMERIA,
+          estado: EstadoSolicitud.PUBLICADA,
+        }),
+      );
+      expect(manager.save).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          solicitudId: SOLICITUD_ID,
+          estado: EstadoSolicitud.PUBLICADA,
+        }),
+      );
+    });
+
+    for (const estado of ESTADOS_ACTIVOS) {
+      it(`rechaza con 409 una solicitud de la misma especialidad si existe una activa en estado ${estado}`, async () => {
+        configurarEscenario([
+          crearSolicitud({ estado, especialidad: EspecialidadTipo.PLOMERIA }),
+        ]);
+
+        const promesa = service.crearSolicitud(
+          CLIENTE_ID,
+          crearDto(),
+        );
+
+        await expect(promesa).rejects.toBeInstanceOf(ConflictException);
+        await expect(promesa).rejects.toMatchObject({
+          status: 409,
+          message: MENSAJE_DUPLICADA,
+        });
+        expect(solicitudRepository.create).not.toHaveBeenCalled();
+        expect(manager.save).not.toHaveBeenCalled();
+      });
+    }
+
+    for (const estado of ESTADOS_INACTIVOS) {
+      it(`permite publicar si la única solicitud de la misma especialidad está en estado ${estado}`, async () => {
+        configurarEscenario([
+          crearSolicitud({ estado, especialidad: EspecialidadTipo.PLOMERIA }),
+        ]);
+
+        const resultado = await service.crearSolicitud(
+          CLIENTE_ID,
+          crearDto(),
+        );
+
+        expect(resultado.estado).toBe(EstadoSolicitud.PUBLICADA);
+        expect(manager.save).toHaveBeenCalledWith(
+          Solicitud,
+          expect.objectContaining({
+            clienteId: CLIENTE_ID,
+            especialidad: EspecialidadTipo.PLOMERIA,
+          }),
+        );
+      });
+    }
+
+    it('permite publicar otra especialidad aunque el cliente tenga una solicitud activa', async () => {
+      configurarEscenario([
+        crearSolicitud({ especialidad: EspecialidadTipo.PLOMERIA }),
+      ]);
+
+      const resultado = await service.crearSolicitud(
+        CLIENTE_ID,
+        crearDto({ especialidad: EspecialidadTipo.ELECTRICIDAD }),
+      );
+
+      expect(resultado.especialidad).toBe(
+        EspecialidadTipo.ELECTRICIDAD,
+      );
+      expect(manager.save).toHaveBeenCalledWith(
+        Solicitud,
+        expect.objectContaining({
+          clienteId: CLIENTE_ID,
+          especialidad: EspecialidadTipo.ELECTRICIDAD,
+        }),
+      );
+    });
+
+    it('no bloquea la publicación por solicitudes activas de otros clientes', async () => {
+      configurarEscenario([
+        crearSolicitud({
+          clienteId: OTRO_CLIENTE_ID,
+          especialidad: EspecialidadTipo.PLOMERIA,
+        }),
+      ]);
+
+      const resultado = await service.crearSolicitud(
+        CLIENTE_ID,
+        crearDto(),
+      );
+
+      expect(resultado.cliente_id).toBe(CLIENTE_ID);
+      expect(manager.save).toHaveBeenCalledWith(
+        Solicitud,
+        expect.objectContaining({ clienteId: CLIENTE_ID }),
+      );
+    });
+
+    it('si rechaza la solicitud no guarda una nueva solicitud ni registra historial de creación', async () => {
+      configurarEscenario([
+        crearSolicitud({
+          estado: EstadoSolicitud.PUBLICADA,
+          especialidad: EspecialidadTipo.PLOMERIA,
+        }),
+      ]);
+
+      await expect(
+        service.crearSolicitud(CLIENTE_ID, crearDto()),
+      ).rejects.toBeInstanceOf(ConflictException);
+
+      expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+      expect(manager.save).not.toHaveBeenCalled();
+      expect(manager.update).not.toHaveBeenCalled();
+    });
+
+    it('bloquea la fila del cliente antes de consultar duplicados y de guardar', async () => {
+      configurarEscenario();
+
+      await service.crearSolicitud(CLIENTE_ID, crearDto());
+
+      const llamadaCliente = manager.findOne.mock.calls.find(
+        ([entidad]) => entidad === Usuario,
+      );
+      expect(llamadaCliente?.[1]).toEqual({
+        where: { id: CLIENTE_ID },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      const llamadaSolicitud = manager.findOne.mock.calls.find(
+        ([entidad]) => entidad === Solicitud,
+      );
+      const opciones = llamadaSolicitud?.[1] as {
+        where: {
+          clienteId: string;
+          especialidad: string;
+          estado: { value?: unknown; _value?: unknown };
+        };
+      };
+      expect(opciones.where.clienteId).toBe(CLIENTE_ID);
+      expect(opciones.where.especialidad).toBe(
+        EspecialidadTipo.PLOMERIA,
+      );
+      const estados =
+        opciones.where.estado.value ?? opciones.where.estado._value;
+      expect(estados).toEqual(ESTADOS_ACTIVOS);
+
+      const indiceCliente = manager.findOne.mock.calls.findIndex(
+        ([entidad]) => entidad === Usuario,
+      );
+      const indiceSolicitud = manager.findOne.mock.calls.findIndex(
+        ([entidad]) => entidad === Solicitud,
+      );
+      expect(
+        manager.findOne.mock.invocationCallOrder[indiceCliente],
+      ).toBeLessThan(
+        manager.findOne.mock.invocationCallOrder[indiceSolicitud],
+      );
+      expect(
+        manager.findOne.mock.invocationCallOrder[indiceSolicitud],
+      ).toBeLessThan(manager.save.mock.invocationCallOrder[0]);
     });
   });
 });

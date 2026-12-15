@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -41,7 +42,20 @@ import { ImagenUrlPipe } from '../../shared/pipes';
 
         @if (error()) {
           <div class="alerta alerta--error">
-            <span>{{ error() }}</span>
+            <div>
+              <span>{{ error() }}</span>
+              @if (solicitudDuplicada()) {
+                <div style="margin-top: 0.5rem">
+                  <button
+                    type="button"
+                    class="btn btn--contorno btn--sm"
+                    (click)="cambiarEspecialidad()"
+                  >
+                    Cambiar especialidad
+                  </button>
+                </div>
+              }
+            </div>
           </div>
         }
 
@@ -336,6 +350,7 @@ export class PublicarSolicitud implements OnInit {
   protected readonly subiendoFotos = signal(false);
   protected readonly publicando = signal(false);
   protected readonly error = signal('');
+  protected readonly solicitudDuplicada = signal(false);
   protected readonly creada = signal<Solicitud | null>(null);
 
   protected readonly formulario = this.fb.group({
@@ -362,8 +377,15 @@ export class PublicarSolicitud implements OnInit {
     void this.cargarZonas();
   }
 
+  protected cambiarEspecialidad(): void {
+    this.error.set('');
+    this.solicitudDuplicada.set(false);
+    this.paso.set(1);
+  }
+
   protected siguiente(): void {
     this.error.set('');
+    this.solicitudDuplicada.set(false);
     if (this.paso() === 1) {
       const controles = this.formulario.controls;
       for (const control of [
@@ -443,7 +465,11 @@ export class PublicarSolicitud implements OnInit {
   }
 
   protected async publicar(): Promise<void> {
+    if (this.publicando()) {
+      return;
+    }
     this.error.set('');
+    this.solicitudDuplicada.set(false);
     this.publicando.set(true);
     try {
       const valores = this.formulario.getRawValue();
@@ -462,6 +488,7 @@ export class PublicarSolicitud implements OnInit {
       this.toast.exito('Solicitud publicada correctamente.');
     } catch (error) {
       this.error.set(mensajeDeError(error));
+      this.solicitudDuplicada.set(error instanceof HttpErrorResponse && error.status === 409);
     } finally {
       this.publicando.set(false);
     }
