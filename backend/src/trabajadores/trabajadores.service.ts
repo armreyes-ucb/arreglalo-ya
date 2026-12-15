@@ -78,12 +78,19 @@ export class TrabajadoresService {
     const perfil = await this.buscarPerfilPorUsuario(usuarioId);
     const zonas = await this.zonasDePerfil(perfil.id);
     const fotos = await this.fotosDePerfil(perfil.id);
+    const serviciosActivos = await this.solicitudRepository.count({
+      where: {
+        trabajadorConfirmadoId: perfil.id,
+        estado: In(ESTADOS_SOLICITUD_EN_CURSO),
+      },
+    });
     const configuracion = this.configuracion.get();
     return toPerfilTrabajadorPropio(perfil, zonas, fotos, {
       diasAvisoAntecedentes:
         configuracion.dias_aviso_antecedentes,
       diasPausaMaxima: configuracion.dias_pausa_maxima,
       diasPausaBaja: configuracion.dias_pausa_baja,
+      serviciosActivos,
     });
   }
 

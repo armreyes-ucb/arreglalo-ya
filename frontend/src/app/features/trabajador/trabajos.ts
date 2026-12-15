@@ -29,7 +29,20 @@ import { FechaHoraPipe, ImagenUrlPipe } from '../../shared/pipes';
               Solicitudes de clientes en tus zonas. Envía una oferta con tu precio y disponibilidad.
             </p>
           </div>
-          <a routerLink="/trabajador/mis-ofertas" class="btn btn--contorno">Mis ofertas</a>
+          <div class="fila" style="gap: 0.75rem; align-items: center">
+            @if (perfil(); as datos) {
+              <span
+                class="insignia"
+                [class.insignia--rojo]="datos.carga_completa"
+                [class.insignia--verde]="!datos.carga_completa"
+                data-testid="carga-trabajo"
+              >
+                Servicios activos: {{ datos.servicios_activos }} /
+                {{ datos.limite_servicios_activos }}
+              </span>
+            }
+            <a routerLink="/trabajador/mis-ofertas" class="btn btn--contorno">Mis ofertas</a>
+          </div>
         </div>
 
         @if (perfil() && !perfil()?.puede_ofertar) {
@@ -38,6 +51,18 @@ import { FechaHoraPipe, ImagenUrlPipe } from '../../shared/pipes';
               <strong>No puedes ofertar todavía.</strong>
               {{ perfil()?.motivo_bloqueo }}
               <a routerLink="/trabajador/verificacion">Completar verificación</a>
+            </span>
+          </div>
+        }
+
+        @if (perfil()?.carga_completa) {
+          <div class="alerta alerta--error" data-testid="aviso-carga-completa">
+            <span>
+              <strong>Límite de servicios activos alcanzado.</strong>
+              Tienes {{ perfil()?.servicios_activos }} de
+              {{ perfil()?.limite_servicios_activos }} servicios activos. Finaliza uno para poder
+              enviar nuevas ofertas.
+              <a routerLink="/trabajador/mis-ofertas">Ver mis ofertas</a>
             </span>
           </div>
         }
@@ -153,10 +178,15 @@ import { FechaHoraPipe, ImagenUrlPipe } from '../../shared/pipes';
                     <button
                       type="button"
                       class="btn btn--ambar btn--sm"
-                      [disabled]="!perfil()?.puede_ofertar"
+                      [disabled]="!perfil()?.puede_ofertar || !!perfil()?.carga_completa"
+                      [title]="
+                        perfil()?.carga_completa
+                          ? 'Alcanzaste el límite de servicios activos'
+                          : ''
+                      "
                       (click)="abrirOferta(solicitud)"
                     >
-                      Enviar oferta
+                      {{ perfil()?.carga_completa ? 'Límite alcanzado' : 'Enviar oferta' }}
                     </button>
                   }
                 </div>
@@ -277,7 +307,7 @@ import { FechaHoraPipe, ImagenUrlPipe } from '../../shared/pipes';
             <button
               type="submit"
               class="btn btn--primario btn--bloque"
-              [disabled]="enviandoOferta()"
+              [disabled]="enviandoOferta() || !!perfil()?.carga_completa"
             >
               {{ enviandoOferta() ? 'Enviando…' : 'Enviar mi oferta' }}
             </button>
@@ -337,6 +367,12 @@ export class TrabajosDisponibles implements OnInit {
   }
 
   protected abrirOferta(solicitud: SolicitudDisponible): void {
+    if (this.perfil()?.carga_completa) {
+      this.error.set(
+        'Alcanzaste el límite de servicios activos. Finaliza uno para enviar nuevas ofertas.',
+      );
+      return;
+    }
     this.seleccionada.set(solicitud);
     this.errorOferta.set('');
     this.oferta.reset({
@@ -369,6 +405,12 @@ export class TrabajosDisponibles implements OnInit {
     this.errorOferta.set('');
     const solicitud = this.seleccionada();
     if (!solicitud) {
+      return;
+    }
+    if (this.perfil()?.carga_completa) {
+      this.errorOferta.set(
+        'Alcanzaste el límite de servicios activos. Finaliza uno para enviar nuevas ofertas.',
+      );
       return;
     }
     if (this.oferta.invalid) {

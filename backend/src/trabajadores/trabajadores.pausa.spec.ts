@@ -77,6 +77,7 @@ function crearServicio(perfil: PerfilTrabajador) {
   const suspensionRepository = { findOne: vi.fn() };
   const solicitudRepository = {
     find: vi.fn(async () => [] as Partial<Solicitud>[]),
+    count: vi.fn(async () => 0),
   };
   const ofertaRepository = {
     find: vi.fn(async () => [] as Partial<Oferta>[]),
@@ -357,5 +358,44 @@ describe('TrabajadoresService - RF05 pausa', () => {
 
     await expect(service.procesarPausasVencidas()).resolves.toBe(0);
     expect(perfil.estado).toBe(EstadoTrabajador.PAUSADO);
+  });
+});
+
+describe('TrabajadoresService - control de carga de trabajo', () => {
+  it('informa 0 de 5 servicios activos cuando el trabajador no tiene trabajos en curso', async () => {
+    const { service, solicitudRepository } = crearServicio(crearPerfil());
+
+    const resultado = await service.obtenerPerfilPropio(USUARIO_ID);
+
+    expect(resultado.servicios_activos).toBe(0);
+    expect(resultado.limite_servicios_activos).toBe(5);
+    expect(resultado.carga_completa).toBe(false);
+    expect(solicitudRepository.count).toHaveBeenCalledWith({
+      where: {
+        trabajadorConfirmadoId: PERFIL_ID,
+        estado: expect.any(Object),
+      },
+    });
+  });
+
+  it('marca carga_completa cuando el trabajador alcanza los 5 servicios activos', async () => {
+    const { service, solicitudRepository } = crearServicio(crearPerfil());
+    solicitudRepository.count.mockResolvedValue(5);
+
+    const resultado = await service.obtenerPerfilPropio(USUARIO_ID);
+
+    expect(resultado.servicios_activos).toBe(5);
+    expect(resultado.limite_servicios_activos).toBe(5);
+    expect(resultado.carga_completa).toBe(true);
+  });
+
+  it('no marca carga_completa con 4 servicios activos', async () => {
+    const { service, solicitudRepository } = crearServicio(crearPerfil());
+    solicitudRepository.count.mockResolvedValue(4);
+
+    const resultado = await service.obtenerPerfilPropio(USUARIO_ID);
+
+    expect(resultado.servicios_activos).toBe(4);
+    expect(resultado.carga_completa).toBe(false);
   });
 });

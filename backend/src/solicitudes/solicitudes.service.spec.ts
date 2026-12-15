@@ -3,7 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import type { DataSource, Repository } from 'typeorm';
+import { In, type DataSource, type Repository } from 'typeorm';
 import {
   beforeEach,
   describe,
@@ -186,6 +186,7 @@ describe('SolicitudesService', () => {
     find: ReturnType<typeof vi.fn>;
     findOne: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
+    count: ReturnType<typeof vi.fn>;
   };
   let ofertaRepository: {
     find: ReturnType<typeof vi.fn>;
@@ -225,6 +226,7 @@ describe('SolicitudesService', () => {
       find: vi.fn(),
       findOne: vi.fn(),
       create: vi.fn(),
+      count: vi.fn(),
     };
     ofertaRepository = {
       find: vi.fn(),
@@ -1578,6 +1580,139 @@ describe('SolicitudesService', () => {
           fecha_propuesta: '2026-11-10T10:00:00.000Z',
         } as CrearOfertaDto),
       ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  describe('control de carga de trabajo', () => {
+    const dtoOferta = {
+      precio_estimado: 100,
+      costo_transporte: 10,
+      fecha_propuesta: '2026-11-10T10:00:00.000Z',
+    } as CrearOfertaDto;
+
+    function prepararOferta(zona = crearZona({ id: 3, zonasVecinas: [] })) {
+      const solicitud = crearSolicitud({ estado: EstadoSolicitud.CON_OFERTAS });
+      perfilRepository.findOne.mockResolvedValue(crearPerfil());
+      solicitudRepository.findOne.mockResolvedValue(solicitud);
+      zonaRepository.findOne.mockResolvedValue(zona);
+      trabajadorZonaRepository.find.mockResolvedValue([
+        { trabajadorId: PERFIL_ID, zonaId: 3 } as TrabajadorZona,
+      ]);
+      zonaRepository.find.mockResolvedValue([zona]);
+      ofertaRepository.findOne.mockResolvedValue(null);
+      ofertaRepository.create.mockImplementation((datos: object) => ({
+        ...datos,
+      }));
+      manager.findOne.mockImplementation((entidad: unknown) =>
+        Promise.resolve(entidad === Solicitud ? solicitud : zona),
+      );
+      return solicitud;
+    }
+
+    it('rechaza con 403 ofertar cuando el trabajador tiene 5 servicios activos', async () => {
+      prepararOferta();
+      solicitudRepository.count.mockResolvedValue(5);
+
+      await expect(
+        service.crearOferta(USUARIO_ID, SOLICITUD_ID, dtoOferta),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(solicitudRepository.count).toHaveBeenCalledWith({
+        where: {
+          trabajadorConfirmadoId: PERFIL_ID,
+          estado: In([
+            EstadoSolicitud.CONFIRMADA,
+            EstadoSolicitud.EN_PROGRESO,
+            EstadoSolicitud.TERMINADA_TRABAJADOR,
+          ]),
+        },
+      });
+      expect(ofertaRepository.create).not.toHaveBeenCalled();
+      expect(dataSource.transaction).not.toHaveBeenCalled();
+    });
+
+    it('permite ofertar cuando el trabajador tiene 4 servicios activos', async () => {
+      prepararOferta();
+      solicitudRepository.count.mockResolvedValue(4);
+      manager.count.mockResolvedValue(4);
+
+      const resultado = await service.crearOferta(
+        USUARIO_ID,
+        SOLICITUD_ID,
+        dtoOferta,
+      );
+
+      expect(resultado).toMatchObject({ estado: EstadoOferta.ENVIADA });
+    });
+
+    it('rechaza ofertar si la carga llega a 5 justo antes de guardar la oferta', async () => {
+      prepararOferta();
+      solicitudRepository.count.mockResolvedValue(4);
+      manager.count.mockResolvedValue(5);
+
+      await expect(
+        service.crearOferta(USUARIO_ID, SOLICITUD_ID, dtoOferta),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(manager.save).not.toHaveBeenCalledWith(
+        Oferta,
+        expect.anything(),
+      );
+    });
+
+    it('el cliente no puede elegir la oferta de un trabajador con 5 servicios activos', async () => {
+      const solicitud = crearSolicitud({
+        estado: EstadoSolicitud.CON_OFERTAS,
+      });
+      const oferta = crearOferta();
+      manager.findOne.mockImplementation((entidad: unknown) =>
+        Promise.resolve(
+          entidad === Solicitud
+            ? solicitud
+            : entidad === Oferta
+              ? oferta
+              : null,
+        ),
+      );
+      manager.count.mockResolvedValue(5);
+
+      await expect(
+        service.elegirOferta(CLIENTE_ID, SOLICITUD_ID, {
+          oferta_id: OFERTA_ID,
+        } as ElegirOfertaDto),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(pagosService.crearPagoInicial).not.toHaveBeenCalled();
+      expect(solicitud.estado).toBe(EstadoSolicitud.CON_OFERTAS);
+    });
+
+    it('permite elegir la oferta de un trabajador con 4 servicios activos', async () => {
+      const solicitud = crearSolicitud({
+        estado: EstadoSolicitud.CON_OFERTAS,
+      });
+      const oferta = crearOferta();
+      const pago = crearPago({
+        estadoQr: EstadoQr.PENDIENTE,
+        qrVenceEn: new Date(Date.now() + 30 * 60_000),
+      });
+      manager.findOne.mockImplementation((entidad: unknown) =>
+        Promise.resolve(
+          entidad === Solicitud
+            ? solicitud
+            : entidad === Oferta
+              ? oferta
+              : null,
+        ),
+      );
+      manager.count.mockResolvedValue(4);
+      pagosService.crearPagoInicial.mockResolvedValue(pago);
+
+      const resultado = await service.elegirOferta(
+        CLIENTE_ID,
+        SOLICITUD_ID,
+        { oferta_id: OFERTA_ID } as ElegirOfertaDto,
+      );
+
+      expect(pagosService.crearPagoInicial).toHaveBeenCalled();
+      expect(solicitud.estado).toBe(EstadoSolicitud.PENDIENTE_PAGO);
+      expect(resultado.pago_inicial_25).toBe(100);
     });
   });
 });

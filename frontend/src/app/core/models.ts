@@ -197,6 +197,9 @@ export interface PerfilTrabajadorPropio {
   antecedentes_vencidos: boolean;
   puede_ofertar: boolean;
   motivo_bloqueo: string | null;
+  servicios_activos: number;
+  limite_servicios_activos: number;
+  carga_completa: boolean;
 }
 
 export interface TrabajadorPublico {
@@ -695,6 +698,9 @@ export interface PerfilTrabajadorPropio {
   antecedentes_vencidos: boolean;
   puede_ofertar: boolean;
   motivo_bloqueo: string | null;
+  servicios_activos: number;
+  limite_servicios_activos: number;
+  carga_completa: boolean;
   pausa: PausaTrabajador;
 }
 

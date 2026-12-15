@@ -1,5 +1,6 @@
 import type { PerfilTrabajador } from '../../entities/perfil-trabajador.entity.js';
 import type { Zona } from '../../entities/zona.entity.js';
+import { LIMITE_SERVICIOS_ACTIVOS } from '../constants/estados.js';
 import type { PerfilTrabajadorPropio } from '../../trabajadores/interfaces/perfil-trabajador-propio.interface.js';
 import { calcularEstadoAntecedentes } from '../utils/fechas.js';
 import { calcularPausa } from '../utils/pausa.js';
@@ -10,6 +11,7 @@ export interface OpcionesPerfilTrabajadorPropio {
   diasAvisoAntecedentes?: number;
   diasPausaMaxima?: number;
   diasPausaBaja?: number;
+  serviciosActivos?: number;
 }
 
 export function toPerfilTrabajadorPropio(
@@ -27,6 +29,8 @@ export function toPerfilTrabajadorPropio(
     perfil,
     Boolean(perfil.usuario?.cuentaBancaria),
   );
+  const serviciosActivos = opciones.serviciosActivos ?? 0;
+  const cargaCompleta = serviciosActivos >= LIMITE_SERVICIOS_ACTIVOS;
   return {
     id: perfil.id,
     usuario_id: perfil.usuarioId,
@@ -47,6 +51,9 @@ export function toPerfilTrabajadorPropio(
     antecedentes_vencidos: antecedentes.vencido,
     puede_ofertar: motivoBloqueo === null,
     motivo_bloqueo: motivoBloqueo,
+    servicios_activos: serviciosActivos,
+    limite_servicios_activos: LIMITE_SERVICIOS_ACTIVOS,
+    carga_completa: cargaCompleta,
     pausa: calcularPausa(perfil, undefined, {
       diasMaximosPausa: opciones.diasPausaMaxima,
       diasBajaAutomatica: opciones.diasPausaBaja,

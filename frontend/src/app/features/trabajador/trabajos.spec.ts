@@ -38,6 +38,9 @@ const PERFIL: PerfilTrabajadorPropio = {
   antecedentes_vencidos: false,
   puede_ofertar: true,
   motivo_bloqueo: null,
+  servicios_activos: 0,
+  limite_servicios_activos: 5,
+  carga_completa: false,
   pausa: {
     pausado: false,
     estado: null,
@@ -68,13 +71,13 @@ const SOLICITUD: SolicitudDisponible = {
 };
 
 describe('TrabajosDisponibles', () => {
-  async function crearComponente(solicitud = SOLICITUD) {
+  async function crearComponente(solicitud = SOLICITUD, perfil: PerfilTrabajadorPropio = PERFIL) {
     const solicitudes = {
       disponibles: vi.fn().mockResolvedValue([solicitud]),
       ofertar: vi.fn().mockResolvedValue({}),
     };
     const trabajadores = {
-      perfilPropio: vi.fn().mockResolvedValue(PERFIL),
+      perfilPropio: vi.fn().mockResolvedValue(perfil),
     };
     const zonas = { listar: vi.fn().mockResolvedValue([ZONA]) };
     const toast = {
@@ -97,8 +100,11 @@ describe('TrabajosDisponibles', () => {
 
     const fixture = TestBed.createComponent(TrabajosDisponibles);
     await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await fixture.whenStable();
     return {
       componente: fixture.componentInstance as any,
+      fixture,
       solicitudes,
       toast,
     };
@@ -199,5 +205,56 @@ describe('TrabajosDisponibles', () => {
     expect(
       componente.etiquetaCobertura({ ...SOLICITUD, distancia: null, fuera_de_zona: true }),
     ).toBe('Fuera de cobertura');
+  });
+
+  it('muestra la cantidad de servicios activos sobre el límite de 5', async () => {
+    const { fixture } = await crearComponente(SOLICITUD, {
+      ...PERFIL,
+      servicios_activos: 3,
+    });
+    const texto = fixture.nativeElement.textContent;
+    expect(texto).toContain('Servicios activos: 3 / 5');
+    expect(fixture.nativeElement.querySelector('[data-testid="aviso-carga-completa"]')).toBeNull();
+  });
+
+  it('avisa y deshabilita el botón de ofertar cuando alcanza los 5 servicios activos', async () => {
+    const { fixture } = await crearComponente(SOLICITUD, {
+      ...PERFIL,
+      servicios_activos: 5,
+      carga_completa: true,
+    });
+    const texto = fixture.nativeElement.textContent;
+    expect(texto).toContain('Servicios activos: 5 / 5');
+    expect(fixture.nativeElement.querySelector('[data-testid="aviso-carga-completa"]')).not.toBeNull();
+    const botones: HTMLButtonElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    );
+    const botonOfertar = botones.find((boton) => boton.textContent?.includes('Límite alcanzado'));
+    expect(botonOfertar).toBeTruthy();
+    expect(botonOfertar?.disabled).toBe(true);
+  });
+
+  it('no abre el modal de oferta si el trabajador alcanzó el límite de servicios activos', async () => {
+    const { componente, solicitudes } = await crearComponente(SOLICITUD, {
+      ...PERFIL,
+      servicios_activos: 5,
+      carga_completa: true,
+    });
+
+    componente.abrirOferta(SOLICITUD);
+
+    expect(componente.seleccionada()).toBeNull();
+    expect(componente.error()).toContain('límite');
+
+    componente.seleccionada.set(SOLICITUD);
+    componente.oferta.patchValue({
+      precio_estimado: 100,
+      costo_transporte: 10,
+      fecha_propuesta: '2030-01-01T10:00',
+    });
+    await componente.enviarOferta();
+
+    expect(componente.errorOferta()).toContain('límite');
+    expect(solicitudes.ofertar).not.toHaveBeenCalled();
   });
 });
