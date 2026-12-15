@@ -61,6 +61,16 @@ import { VerificacionService } from '../../core/verificacion.service';
               </span>
             </div>
           }
+          @if (datos.carga_completa) {
+            <div class="alerta alerta--aviso" data-testid="aviso-carga-completa">
+              <span>
+                <strong>Límite de servicios activos alcanzado.</strong>
+                Tienes {{ datos.servicios_activos }} de {{ datos.limite_servicios_activos }}
+                servicios activos. Finaliza uno para poder ofertar en nuevos trabajos.
+                <a routerLink="/trabajador/trabajos">Ver trabajos disponibles</a>
+              </span>
+            </div>
+          }
 
           <div class="rejilla rejilla--3 seccion">
             <div class="tarjeta">
@@ -87,6 +97,25 @@ import { VerificacionService } from '../../core/verificacion.service';
               <span class="estadistica__texto">Ofertas enviadas</span>
               <span class="estadistica__valor">{{ ofertas().length }}</span>
               <a routerLink="/trabajador/mis-ofertas" class="small">Ver mis ofertas</a>
+            </div>
+            <div class="tarjeta" data-testid="carga-trabajo">
+              <span class="estadistica__texto">Servicios activos</span>
+              <span
+                class="estadistica__valor"
+                [style.color]="datos.carga_completa ? 'var(--rojo-700)' : null"
+              >
+                {{ datos.servicios_activos }} / {{ datos.limite_servicios_activos }}
+              </span>
+              @if (datos.carga_completa) {
+                <span class="small" style="color: var(--rojo-700)">
+                  Límite alcanzado: no puedes aceptar nuevos trabajos hasta finalizar uno.
+                </span>
+              } @else {
+                <span class="small muted">
+                  Puedes aceptar
+                  {{ datos.limite_servicios_activos - datos.servicios_activos }} servicio(s) más.
+                </span>
+              }
             </div>
           </div>
 

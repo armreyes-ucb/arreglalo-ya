@@ -38,6 +38,9 @@ const PERFIL: PerfilTrabajadorPropio = {
   antecedentes_vencidos: false,
   puede_ofertar: true,
   motivo_bloqueo: null,
+  servicios_activos: 0,
+  limite_servicios_activos: 5,
+  carga_completa: false,
   pausa: {
     pausado: false,
     estado: null,
