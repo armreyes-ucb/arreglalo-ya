@@ -40,8 +40,14 @@ import type { ActualizarPerfilTrabajadorDto } from './dto/actualizar-perfil-trab
 import type { BuscarTrabajadoresQueryDto } from './dto/buscar-trabajadores-query.dto.js';
 import type { CambiarPausaDto } from './dto/cambiar-pausa.dto.js';
 import type { PerfilTrabajadorPropio } from './interfaces/perfil-trabajador-propio.interface.js';
+import type { RendimientoTrabajador } from './interfaces/rendimiento-trabajador.interface.js';
 import type { TrabajadorMatch } from './interfaces/trabajador-match.interface.js';
 import type { TrabajadorPerfilPublico } from './interfaces/trabajador-perfil-publico.interface.js';
+import {
+  ESTADOS_RENDIMIENTO_CANCELADOS,
+  ESTADOS_RENDIMIENTO_COMPLETADOS,
+  ESTADOS_RENDIMIENTO_PENDIENTES,
+} from './rendimiento.constants.js';
 
 const CAMPOS_PRECIO_VALIDOS = new Set<string>(
   Object.values(EspecialidadTipo),
@@ -157,11 +163,104 @@ export class TrabajadoresService {
     if (!evaluacion.puedeOfertar) {
       throw new NotFoundException('Trabajador no disponible');
     }
-    const [zonas, fotos] = await Promise.all([
+    const [zonas, fotos, rendimiento] = await Promise.all([
       this.zonasDePerfil(perfil.id),
       this.fotosDePerfil(perfil.id),
+      this.calcularRendimiento(perfil.id),
     ]);
-    return toTrabajadorPerfilPublico(perfil, zonas, fotos);
+    return toTrabajadorPerfilPublico(perfil, zonas, fotos, rendimiento);
+  }
+
+  /**
+   * Resumen de rendimiento del prestador autenticado: porcentaje de sus
+   * servicios asignados completados, cancelados y pendientes.
+   */
+  async obtenerRendimiento(
+    usuarioId: string,
+  ): Promise<RendimientoTrabajador> {
+    const perfil = await this.buscarPerfilPorUsuario(usuarioId);
+    return this.calcularRendimiento(perfil.id);
+  }
+
+  private async calcularRendimiento(
+    perfilId: string,
+  ): Promise<RendimientoTrabajador> {
+    const solicitudes = await this.solicitudRepository.find({
+      where: { trabajadorConfirmadoId: perfilId },
+      select: { estado: true },
+    });
+
+    let completados = 0;
+    let cancelados = 0;
+    let pendientes = 0;
+    for (const { estado } of solicitudes) {
+      if (ESTADOS_RENDIMIENTO_COMPLETADOS.includes(estado)) {
+        completados += 1;
+      } else if (ESTADOS_RENDIMIENTO_CANCELADOS.includes(estado)) {
+        cancelados += 1;
+      } else if (ESTADOS_RENDIMIENTO_PENDIENTES.includes(estado)) {
+        pendientes += 1;
+      }
+    }
+
+    const total = completados + cancelados + pendientes;
+    const [pctCompletados, pctCancelados, pctPendientes] =
+      this.calcularPorcentajes([completados, cancelados, pendientes], total);
+
+    return {
+      total_servicios: total,
+      completados: {
+        cantidad: completados,
+        porcentaje: pctCompletados,
+      },
+      cancelados: {
+        cantidad: cancelados,
+        porcentaje: pctCancelados,
+      },
+      pendientes: {
+        cantidad: pendientes,
+        porcentaje: pctPendientes,
+      },
+    };
+  }
+
+  /**
+   * Porcentajes a un decimal repartidos con el método del mayor resto para
+   * que los tres siempre sumen 100.0 cuando hay servicios. Sin servicios
+   * devuelve 0 en todas las categorías (evita divisiones por cero).
+   */
+  private calcularPorcentajes(
+    cantidades: readonly [number, number, number],
+    total: number,
+  ): [number, number, number] {
+    if (total === 0) {
+      return [0, 0, 0];
+    }
+    // 100.0 % expresado en décimas: se reparten 1000 unidades.
+    const decimasTotales = 1000;
+    const unidades = cantidades.map((cantidad) =>
+      Math.floor((cantidad * decimasTotales) / total),
+    );
+    let restantes =
+      decimasTotales - unidades.reduce((suma, valor) => suma + valor, 0);
+    const orden = cantidades
+      .map((cantidad, indice) => ({
+        indice,
+        resto: (cantidad * decimasTotales) % total,
+      }))
+      .sort((a, b) => b.resto - a.resto || a.indice - b.indice);
+    for (const { indice } of orden) {
+      if (restantes === 0) {
+        break;
+      }
+      unidades[indice] = (unidades[indice] ?? 0) + 1;
+      restantes -= 1;
+    }
+    return [
+      (unidades[0] ?? 0) / 10,
+      (unidades[1] ?? 0) / 10,
+      (unidades[2] ?? 0) / 10,
+    ];
   }
 
   async listarCandidatos(

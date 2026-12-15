@@ -7,6 +7,13 @@ import {
 import { toTrabajadorPerfilPublico } from './trabajador-perfil-publico.mapper.js';
 import type { PerfilTrabajador } from '../entities/perfil-trabajador.entity.js';
 
+const RENDIMIENTO_VACIO = {
+  total_servicios: 0,
+  completados: { cantidad: 0, porcentaje: 0 },
+  cancelados: { cantidad: 0, porcentaje: 0 },
+  pendientes: { cantidad: 0, porcentaje: 0 },
+};
+
 function crearPerfil(
   venceAntecedentes: string | null,
 ): PerfilTrabajador {
@@ -32,7 +39,12 @@ function crearPerfil(
 describe('CP25: insignia y ofertas con antecedentes vencidos', () => {
   it('expone antecedentes_vencidos en el perfil público', () => {
     const perfil = crearPerfil('2020-01-01');
-    const publico = toTrabajadorPerfilPublico(perfil, [], []);
+    const publico = toTrabajadorPerfilPublico(
+      perfil,
+      [],
+      [],
+      RENDIMIENTO_VACIO,
+    );
     expect(publico.nivel_verificacion).toBe(3);
     expect(publico.antecedentes_vencidos).toBe(true);
   });
@@ -46,7 +58,12 @@ describe('CP25: insignia y ofertas con antecedentes vencidos', () => {
 
   it('mantiene la insignia cuando el certificado sigue vigente', () => {
     const perfil = crearPerfil('2099-01-01');
-    const publico = toTrabajadorPerfilPublico(perfil, [], []);
+    const publico = toTrabajadorPerfilPublico(
+      perfil,
+      [],
+      [],
+      RENDIMIENTO_VACIO,
+    );
     expect(publico.antecedentes_vencidos).toBe(false);
   });
 });
