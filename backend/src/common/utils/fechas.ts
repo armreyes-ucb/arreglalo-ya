@@ -1,3 +1,42 @@
+export const ZONA_HORARIA_BOLIVIA = 'America/La_Paz';
+
+export interface PeriodoMensual {
+  anio: number;
+  mes: number;
+}
+
+/**
+ * Bolivia usa UTC-4 durante todo el año (no aplica horario de verano). El
+ * rango se devuelve como instantes absolutos para no depender de la zona
+ * horaria del servidor donde corre la aplicación.
+ */
+export function rangoMesBolivia(
+  anio: number,
+  mes: number,
+): { inicio: Date; fin: Date } {
+  return {
+    inicio: new Date(Date.UTC(anio, mes - 1, 1, 4)),
+    fin: new Date(Date.UTC(anio, mes, 1, 4)),
+  };
+}
+
+export function mesActualBolivia(
+  ahora: Date = new Date(),
+): PeriodoMensual {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: ZONA_HORARIA_BOLIVIA,
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(ahora);
+  const anio = Number(
+    partes.find((parte) => parte.type === 'year')?.value,
+  );
+  const mes = Number(
+    partes.find((parte) => parte.type === 'month')?.value,
+  );
+  return { anio, mes };
+}
+
 export function sumarDias(fecha: Date, dias: number): Date {
   const resultado = new Date(fecha);
   resultado.setDate(resultado.getDate() + dias);

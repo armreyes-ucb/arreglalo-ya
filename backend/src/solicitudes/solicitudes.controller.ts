@@ -23,6 +23,7 @@ import { CrearSolicitudDto } from './dto/crear-solicitud.dto.js';
 import { ElegirOfertaDto } from './dto/elegir-oferta.dto.js';
 import { ListarDisponiblesQueryDto } from './dto/listar-disponibles-query.dto.js';
 import { ResponderPrecioDto } from './dto/responder-precio.dto.js';
+import { ResumenMensualQueryDto } from './dto/resumen-mensual-query.dto.js';
 import type { PagoPublico } from '../pagos/interfaces/pago-publico.interface.js';
 import type { OfertaConSolicitud } from './interfaces/oferta-con-solicitud.interface.js';
 import type { OfertaConTrabajador } from './interfaces/oferta-con-trabajador.interface.js';
@@ -33,6 +34,7 @@ import type {
   ResolucionPrecio,
 } from './interfaces/precio-publico.interface.js';
 import type { ResolucionCancelacion } from './interfaces/resolucion-cancelacion.interface.js';
+import type { ResumenMensualCliente } from './interfaces/resumen-mensual-cliente.interface.js';
 import type { SolicitudDetalle } from './interfaces/solicitud-detalle.interface.js';
 import type { SolicitudDisponible } from './interfaces/solicitud-disponible.interface.js';
 import type { SolicitudPublica } from './interfaces/solicitud-publica.interface.js';
@@ -80,6 +82,23 @@ export class SolicitudesController {
     @CurrentUser() usuario: AuthenticatedUser,
   ): Promise<OfertaConSolicitud[]> {
     return this.solicitudesService.listarMisOfertas(usuario.id);
+  }
+
+  /**
+   * Ruta estática declarada antes de `@Get(':id')` para que `resumen-mensual`
+   * no se interprete como un identificador de solicitud.
+   */
+  @Get('resumen-mensual')
+  @Roles(Rol.CLIENTE)
+  resumenMensual(
+    @CurrentUser() usuario: AuthenticatedUser,
+    @Query() query: ResumenMensualQueryDto,
+  ): Promise<ResumenMensualCliente> {
+    return this.solicitudesService.resumenMensual(
+      usuario.id,
+      query.anio,
+      query.mes,
+    );
   }
 
   @Get(':id')

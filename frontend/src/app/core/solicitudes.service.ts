@@ -12,6 +12,7 @@ import type {
   Precio,
   ResolucionCancelacion,
   ResolucionPrecio,
+  ResumenMensualCliente,
   Solicitud,
   SolicitudDetalle,
   SolicitudDisponible,
@@ -48,6 +49,13 @@ export class SolicitudesService {
 
   mias(): Promise<Solicitud[]> {
     return firstValueFrom(this.http.get<Solicitud[]>(`${API_URL}/solicitudes/mias`));
+  }
+
+  resumenMensual(anio: number, mes: number): Promise<ResumenMensualCliente> {
+    const params = new HttpParams().set('anio', String(anio)).set('mes', String(mes));
+    return firstValueFrom(
+      this.http.get<ResumenMensualCliente>(`${API_URL}/solicitudes/resumen-mensual`, { params }),
+    );
   }
 
   detalle(id: string): Promise<SolicitudDetalle> {

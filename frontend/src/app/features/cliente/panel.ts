@@ -3,13 +3,24 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { claseTonoSolicitud, etiquetaEstadoSolicitud } from '../../core/catalogos';
 import { mensajeDeError } from '../../core/errores';
-import type { Solicitud } from '../../core/models';
+import type { ResumenMensualCliente, Solicitud } from '../../core/models';
 import { SolicitudesService } from '../../core/solicitudes.service';
-import { FechaHoraPipe } from '../../shared/pipes';
+import { FechaHoraPipe, MonedaPipe } from '../../shared/pipes';
+
+function periodoActual(): string {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/La_Paz',
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(new Date());
+  const anio = partes.find((parte) => parte.type === 'year')?.value;
+  const mes = partes.find((parte) => parte.type === 'month')?.value;
+  return `${anio}-${mes}`;
+}
 
 @Component({
   selector: 'app-panel-cliente',
-  imports: [RouterLink, FechaHoraPipe],
+  imports: [RouterLink, FechaHoraPipe, MonedaPipe],
   template: `
     <section class="pagina">
       <div class="contenedor">
@@ -46,6 +57,65 @@ import { FechaHoraPipe } from '../../shared/pipes';
               >Puedes activar el rol de trabajador desde tu perfil si ofreces servicios.</span
             >
           </div>
+        </div>
+
+        <div class="tarjeta seccion">
+          <div class="tarjeta__cabecera">
+            <div>
+              <h2>Resumen mensual</h2>
+              <p class="small muted" style="margin: 0">
+                Actividad de tus servicios en el mes seleccionado.
+              </p>
+            </div>
+            <div class="campo" style="max-width: 12rem">
+              <label class="etiqueta" for="periodo-resumen">Periodo</label>
+              <input
+                id="periodo-resumen"
+                type="month"
+                class="input"
+                [value]="periodo()"
+                [max]="mesMaximo"
+                (change)="cambiarPeriodo($event)"
+              />
+            </div>
+          </div>
+
+          @if (cargandoResumen()) {
+            <div class="cargando">
+              <span class="girador"></span>
+              Cargando resumen mensual…
+            </div>
+          } @else if (errorResumen()) {
+            <div class="alerta alerta--error">
+              <span>{{ errorResumen() }}</span>
+              <button type="button" class="btn btn--contorno" (click)="reintentarResumen()">
+                Reintentar
+              </button>
+            </div>
+          } @else if (resumen(); as r) {
+            <div class="rejilla rejilla--3">
+              <div class="estadistica">
+                <span class="estadistica__texto">Servicios solicitados</span>
+                <span class="estadistica__valor">{{ r.servicios_solicitados }}</span>
+              </div>
+              <div class="estadistica">
+                <span class="estadistica__texto">Servicios completados</span>
+                <span class="estadistica__valor">{{ r.servicios_completados }}</span>
+              </div>
+              <div class="estadistica">
+                <span class="estadistica__texto">Total gastado</span>
+                <span class="estadistica__valor">{{ r.total_gastado | moneda }}</span>
+                <span class="small muted">Importe de servicios finalizados durante el mes.</span>
+              </div>
+            </div>
+            @if (
+              r.servicios_solicitados === 0 &&
+              r.servicios_completados === 0 &&
+              r.total_gastado === 0
+            ) {
+              <p class="small muted mt-1">Sin información para el periodo seleccionado.</p>
+            }
+          }
         </div>
 
         <div class="rejilla rejilla--2 seccion">
@@ -169,6 +239,13 @@ export class PanelCliente implements OnInit {
   protected readonly etiquetaEstado = etiquetaEstadoSolicitud;
   protected readonly claseTono = claseTonoSolicitud;
 
+  protected readonly resumen = signal<ResumenMensualCliente | null>(null);
+  protected readonly cargandoResumen = signal(true);
+  protected readonly errorResumen = signal('');
+  protected readonly periodo = signal(periodoActual());
+  protected readonly mesMaximo = periodoActual();
+  private peticionResumen = 0;
+
   protected readonly activas = computed(() =>
     this.solicitudes().filter(
       (solicitud) => !['FINALIZADA', 'ANULADA', 'CANCELADA'].includes(solicitud.estado),
@@ -179,6 +256,46 @@ export class PanelCliente implements OnInit {
 
   ngOnInit(): void {
     void this.cargar();
+    void this.cargarResumen();
+  }
+
+  protected cambiarPeriodo(evento: Event): void {
+    const entrada = evento.target as HTMLInputElement;
+    const valor = entrada.value;
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(valor)) {
+      entrada.value = this.periodo();
+      return;
+    }
+    this.periodo.set(valor);
+    void this.cargarResumen();
+  }
+
+  protected reintentarResumen(): void {
+    void this.cargarResumen();
+  }
+
+  private async cargarResumen(): Promise<void> {
+    const [anio, mes] = this.periodo().split('-').map(Number);
+    const peticion = ++this.peticionResumen;
+    this.cargandoResumen.set(true);
+    this.errorResumen.set('');
+    try {
+      const datos = await this.solicitudesService.resumenMensual(anio, mes);
+      if (peticion !== this.peticionResumen) {
+        return;
+      }
+      this.resumen.set(datos);
+    } catch (error) {
+      if (peticion !== this.peticionResumen) {
+        return;
+      }
+      this.resumen.set(null);
+      this.errorResumen.set(mensajeDeError(error));
+    } finally {
+      if (peticion === this.peticionResumen) {
+        this.cargandoResumen.set(false);
+      }
+    }
   }
 
   private async cargar(): Promise<void> {
