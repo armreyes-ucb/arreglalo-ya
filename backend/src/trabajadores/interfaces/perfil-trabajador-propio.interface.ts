@@ -2,6 +2,7 @@ import type { EspecialidadTipo } from '../../common/enums/especialidad-tipo.enum
 import type { EstadoTrabajador } from '../../common/enums/estado-trabajador.enum.js';
 import type { PausaTrabajador } from '../../common/interfaces/pausa-trabajador.interface.js';
 import type { ZonaPublica } from '../../common/interfaces/zona-publica.interface.js';
+import type { CompletitudPerfil } from './completitud-perfil.interface.js';
 
 export interface PerfilTrabajadorPropio {
   id: string;
@@ -24,4 +25,5 @@ export interface PerfilTrabajadorPropio {
   puede_ofertar: boolean;
   motivo_bloqueo: string | null;
   pausa: PausaTrabajador;
+  completitud: CompletitudPerfil;
 }
