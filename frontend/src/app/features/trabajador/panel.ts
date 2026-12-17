@@ -12,10 +12,11 @@ import type {
 import { SolicitudesService } from '../../core/solicitudes.service';
 import { TrabajadoresService } from '../../core/trabajadores.service';
 import { VerificacionService } from '../../core/verificacion.service';
+import { CompletitudPerfilCard } from '../../shared/completitud-perfil';
 
 @Component({
   selector: 'app-panel-trabajador',
-  imports: [RouterLink],
+  imports: [RouterLink, CompletitudPerfilCard],
   template: `
     <section class="pagina">
       <div class="contenedor">
@@ -59,6 +60,12 @@ import { VerificacionService } from '../../core/verificacion.service';
                 <strong>No puedes ofertar todavía.</strong>
                 {{ datos.motivo_bloqueo }}
               </span>
+            </div>
+          }
+
+          @if (datos.completitud; as completitud) {
+            <div class="mb-2">
+              <app-completitud-perfil [completitud]="completitud"></app-completitud-perfil>
             </div>
           }
 
