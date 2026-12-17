@@ -12,6 +12,7 @@ import {
   Repository,
   type EntityManager,
 } from 'typeorm';
+import { TIPOS_VERIFICACION } from '../common/constants/documentos-verificacion.js';
 import { ESTADOS_SOLICITUD_EN_CURSO } from '../common/constants/estados.js';
 import { AccionPausa } from '../common/enums/accion-pausa.enum.js';
 import { EspecialidadTipo } from '../common/enums/especialidad-tipo.enum.js';
@@ -78,12 +79,19 @@ export class TrabajadoresService {
     const perfil = await this.buscarPerfilPorUsuario(usuarioId);
     const zonas = await this.zonasDePerfil(perfil.id);
     const fotos = await this.fotosDePerfil(perfil.id);
+    const documentosVerificacion = await this.documentoRepository.find({
+      where: {
+        trabajadorId: perfil.id,
+        tipo: In(TIPOS_VERIFICACION),
+      },
+    });
     const configuracion = this.configuracion.get();
     return toPerfilTrabajadorPropio(perfil, zonas, fotos, {
       diasAvisoAntecedentes:
         configuracion.dias_aviso_antecedentes,
       diasPausaMaxima: configuracion.dias_pausa_maxima,
       diasPausaBaja: configuracion.dias_pausa_baja,
+      documentos: documentosVerificacion,
     });
   }
 

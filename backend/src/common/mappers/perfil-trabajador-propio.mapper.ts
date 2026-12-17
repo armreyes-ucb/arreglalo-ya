@@ -1,6 +1,8 @@
+import type { Documento } from '../../entities/documento.entity.js';
 import type { PerfilTrabajador } from '../../entities/perfil-trabajador.entity.js';
 import type { Zona } from '../../entities/zona.entity.js';
 import type { PerfilTrabajadorPropio } from '../../trabajadores/interfaces/perfil-trabajador-propio.interface.js';
+import { calcularCompletitudPerfil } from '../../trabajadores/utils/completitud-perfil.js';
 import { calcularEstadoAntecedentes } from '../utils/fechas.js';
 import { calcularPausa } from '../utils/pausa.js';
 import { motivoBloqueoOferta } from '../utils/rn10.js';
@@ -10,6 +12,8 @@ export interface OpcionesPerfilTrabajadorPropio {
   diasAvisoAntecedentes?: number;
   diasPausaMaxima?: number;
   diasPausaBaja?: number;
+  documentos?: Documento[];
+  hoy?: string;
 }
 
 export function toPerfilTrabajadorPropio(
@@ -27,6 +31,20 @@ export function toPerfilTrabajadorPropio(
     perfil,
     Boolean(perfil.usuario?.cuentaBancaria),
   );
+  const completitud = calcularCompletitudPerfil({
+    nombreCompleto: perfil.usuario?.nombreCompleto,
+    telefono: perfil.usuario?.telefono,
+    especialidades: perfil.especialidades,
+    zonas: zonas.length,
+    horarios: perfil.horarios,
+    preciosEstimados: perfil.preciosEstimados,
+    fotosTrabajos,
+    cuentaBancariaRegistrada: Boolean(perfil.usuario?.cuentaBancaria),
+    documentos: opciones.documentos ?? [],
+    aceptoContratoDigital: perfil.aceptoContratoDigital,
+    venceAntecedentes: perfil.venceAntecedentes,
+    hoy: opciones.hoy,
+  });
   return {
     id: perfil.id,
     usuario_id: perfil.usuarioId,
@@ -51,5 +69,6 @@ export function toPerfilTrabajadorPropio(
       diasMaximosPausa: opciones.diasPausaMaxima,
       diasBajaAutomatica: opciones.diasPausaBaja,
     }),
+    completitud,
   };
 }

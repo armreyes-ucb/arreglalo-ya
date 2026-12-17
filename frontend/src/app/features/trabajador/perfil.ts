@@ -14,10 +14,11 @@ import { TrabajadoresService } from '../../core/trabajadores.service';
 import { UploadsService } from '../../core/uploads.service';
 import { ZonasService } from '../../core/zonas.service';
 import { ImagenUrlPipe } from '../../shared/pipes';
+import { CompletitudPerfilCard } from '../../shared/completitud-perfil';
 
 @Component({
   selector: 'app-perfil-trabajador',
-  imports: [ReactiveFormsModule, RouterLink, ImagenUrlPipe],
+  imports: [ReactiveFormsModule, RouterLink, ImagenUrlPipe, CompletitudPerfilCard],
   template: `
     <section class="pagina">
       <div class="contenedor">
@@ -50,6 +51,15 @@ import { ImagenUrlPipe } from '../../shared/pipes';
           @if (error()) {
             <div class="alerta alerta--error">
               <span>{{ error() }}</span>
+            </div>
+          }
+
+          @if (datos.completitud; as completitud) {
+            <div class="mb-2">
+              <app-completitud-perfil
+                [completitud]="completitud"
+                [mostrarEnlaces]="false"
+              ></app-completitud-perfil>
             </div>
           }
 

@@ -675,6 +675,21 @@ export interface PausaTrabajador {
   baja_en: string | null;
 }
 
+export interface ItemCompletitudPerfil {
+  clave: string;
+  etiqueta: string;
+  sugerencia: string;
+  completado: boolean;
+  peso: number;
+}
+
+export interface CompletitudPerfil {
+  porcentaje: number;
+  completo: boolean;
+  faltantes: string[];
+  items: ItemCompletitudPerfil[];
+}
+
 export interface PerfilTrabajadorPropio {
   id: string;
   usuario_id: string;
@@ -696,6 +711,7 @@ export interface PerfilTrabajadorPropio {
   puede_ofertar: boolean;
   motivo_bloqueo: string | null;
   pausa: PausaTrabajador;
+  completitud?: CompletitudPerfil;
 }
 
 export interface SupervisorCreado {

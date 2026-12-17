@@ -15,6 +15,7 @@ import {
   Repository,
   type EntityManager,
 } from 'typeorm';
+import { TIPOS_VERIFICACION } from '../common/constants/documentos-verificacion.js';
 import { DecisionRevision } from '../common/enums/decision-revision.enum.js';
 import { EstadoRevision } from '../common/enums/estado-revision.enum.js';
 import { EstadoTrabajador } from '../common/enums/estado-trabajador.enum.js';
@@ -45,14 +46,6 @@ import {
   toRespuestaCargaDocumentos,
 } from './mappers/verificacion.mapper.js';
 import { validarArchivoDocumento } from './utils/validar-archivo.js';
-
-const TIPOS_VERIFICACION: TipoDocumento[] = [
-  TipoDocumento.CARNET_ANVERSO,
-  TipoDocumento.CARNET_REVERSO,
-  TipoDocumento.SELFIE,
-  TipoDocumento.REJAP,
-  TipoDocumento.CERTIFICADO,
-];
 
 @Injectable()
 export class VerificacionService {
